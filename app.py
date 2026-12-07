@@ -4,6 +4,8 @@ import uuid
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 
+from flasgger import Swagger
+
 app = Flask(__name__)
 
 # 讓回傳的 JSON 直接顯示繁體中文（相容不同版本 Flask）
@@ -11,6 +13,9 @@ try:
     app.json.ensure_ascii = False
 except Exception:
     app.config["JSON_AS_ASCII"] = False
+
+CORS(app)  # 啟用 CORS 跨來源存取，允許前端呼叫此 API
+swagger = Swagger(app)  # 初始化 Swagger（預設網址為 /apidocs）
 
 CORS(app)  # 啟用 CORS 跨來源存取，允許前端呼叫此 API
 
@@ -139,13 +144,34 @@ def validate_product_data(data, mode):
 # ==========================================
 # API 路由實作（SQLite 資料庫 CRUD）
 # ==========================================
+# ==========================================
+# API 路由實作（SQLite 資料庫 CRUD）
+# ==========================================
 @app.route("/info", methods=["GET", "POST"])
 def info():
+    """
+    系統健康檢查 API
+    ---
+    tags:
+      - 系統狀態
+    responses:
+      200:
+        description: API 運作正常
+    """
     return jsonify({"message": "NexusERP Flask + SQLite API 運作正常!"}), 200
 
 
 @app.route("/product", methods=["GET"])
 def product_get_all():
+    """
+    取得所有產品列表
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    responses:
+      200:
+        description: 成功回傳所有產品陣列
+    """
     conn = get_db_connection()
     rows = conn.execute("SELECT * FROM products ORDER BY rowid ASC").fetchall()
     conn.close()
@@ -154,6 +180,23 @@ def product_get_all():
 
 @app.route("/product/<string:id>", methods=["GET"])
 def product_get(id):
+    """
+    依 ID 取得單一產品
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    parameters:
+      - name: id
+        in: path
+        type: string
+        required: true
+        description: 產品 UUID
+    responses:
+      200:
+        description: 成功回傳產品資料
+      404:
+        description: 查無此產品
+    """
     conn = get_db_connection()
     row = conn.execute("SELECT * FROM products WHERE id = ?", (id,)).fetchone()
     conn.close()
@@ -164,6 +207,46 @@ def product_get(id):
 
 @app.route("/product", methods=["POST"])
 def product_add():
+    """
+    新增產品
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required:
+            - name
+            - category
+            - price
+            - num
+          properties:
+            name:
+              type: string
+              example: "烏龍茶"
+            category:
+              type: string
+              example: "飲料"
+            price:
+              type: number
+              example: 35
+            num:
+              type: integer
+              example: 100
+            remark:
+              type: string
+              example: "台灣高山烏龍"
+    responses:
+      201:
+        description: 產品新增成功
+      400:
+        description: 欄位格式錯誤或缺少必填欄位
+      409:
+        description: 產品名稱重複
+    """
     data = parse_json_data()
     if data is None:
         return jsonify({"error": "請傳送有效的 JSON 物件格式資料"}), 400
@@ -200,6 +283,54 @@ def product_add():
 
 @app.route("/product/<string:id>", methods=["PUT"])
 def product_update_full(id):
+    """
+    完整更新產品資料 (PUT)
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    parameters:
+      - name: id
+        in: path
+        type: string
+        required: true
+        description: 產品 UUID
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          required:
+            - name
+            - category
+            - price
+            - num
+            - remark
+          properties:
+            name:
+              type: string
+              example: "拿鐵咖啡"
+            category:
+              type: string
+              example: "飲料"
+            price:
+              type: number
+              example: 65
+            num:
+              type: integer
+              example: 40
+            remark:
+              type: string
+              example: "香濃鮮奶拿鐵"
+    responses:
+      200:
+        description: 更新成功
+      400:
+        description: 欄位格式錯誤
+      404:
+        description: 查無此產品
+      409:
+        description: 產品名稱重複
+    """
     data = parse_json_data()
     if data is None:
         return jsonify({"error": "請傳送有效的 JSON 物件格式資料"}), 400
@@ -241,6 +372,48 @@ def product_update_full(id):
 
 @app.route("/product/<string:id>", methods=["PATCH"])
 def product_update_partial(id):
+    """
+    部分更新產品資料 (PATCH)
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    parameters:
+      - name: id
+        in: path
+        type: string
+        required: true
+        description: 產品 UUID
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              example: "特調咖啡"
+            category:
+              type: string
+              example: "飲料"
+            price:
+              type: number
+              example: 55
+            num:
+              type: integer
+              example: 30
+            remark:
+              type: string
+              example: "限量特調"
+    responses:
+      200:
+        description: 部分更新成功
+      400:
+        description: 欄位格式錯誤
+      404:
+        description: 查無此產品
+      409:
+        description: 產品名稱重複
+    """
     data = parse_json_data()
     if data is None:
         return jsonify({"error": "請傳送有效的 JSON 物件格式資料"}), 400
@@ -282,6 +455,23 @@ def product_update_partial(id):
 
 @app.route("/product/<string:id>", methods=["DELETE"])
 def product_delete(id):
+    """
+    刪除產品
+    ---
+    tags:
+      - 產品管理 (CRUD)
+    parameters:
+      - name: id
+        in: path
+        type: string
+        required: true
+        description: 產品 UUID
+    responses:
+      200:
+        description: 刪除成功並回傳被刪除的產品資料
+      404:
+        description: 查無此產品
+    """
     conn = get_db_connection()
     target = conn.execute("SELECT * FROM products WHERE id = ?", (id,)).fetchone()
     if target is None:
@@ -293,6 +483,7 @@ def product_delete(id):
     conn.commit()
     conn.close()
     return jsonify(deleted_obj), 200
+
 
 
 if __name__ == "__main__":
