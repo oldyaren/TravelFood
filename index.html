@@ -397,7 +397,7 @@
         // 圖名與 html 檔名相同；後續上傳各作品 HTML 時，可逐一替換 title / tech / summary
         // =========================================================================
         const projectsData = [
-// ---------- ⭐ 精選代表作（6 件，由新到舊） ----------
+            // ---------- ⭐ 精選代表作（6 件，由新到舊） ----------
             {
                 id: "01",
                 title: "SPA 互動式個人履歷網站（1151103）",
@@ -414,10 +414,11 @@
                 title: "NexusERP 產品與庫存管理系統（CRUD + 雙模式）",
                 category: "backend",
                 featured: true,
-                tech: ["JavaScript / jQuery", "Flask + SQLite API", "LocalStorage 雙模式", "RWD 表格"],
-                summary: "企業級產品庫存總覽系統，具備 KPI 數據統計卡片、表頭點選即時搜尋、分頁與 Modal 編輯；支援串接 Flask + SQLite 後端 API，離線時自動切換 LocalStorage 互動展示模式。",
+                tech: ["JavaScript / jQuery", "Flask + SQLite API", "Swagger / Render 部署", "RWD 表格"],
+                summary: "企業級產品庫存總覽系統，具備 KPI 數據統計、表頭即時搜尋、分頁與 Modal 編輯；後端以 Flask + SQLite + Swagger 部署於 Render（搭配 UptimeRobot 監控），離線時自動切換 LocalStorage 雙模式。",
                 img: "images/nexuserp.png",
                 demoUrl: "nexuserp.html",
+                apiDocUrl: "https://nexuserp-api-4wdx.onrender.com/apidocs",
                 repoUrl: "https://github.com/oldyaren"
             },
             {
@@ -640,6 +641,14 @@
                         <i class="fa-solid fa-image me-1"></i>看大圖介紹
                    </button>`;
 
+            const apiDocBtnHtml = item.apiDocUrl
+                ? `<a href="${item.apiDocUrl}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm flex-fill text-white fw-bold d-flex align-items-center justify-content-center text-nowrap"
+                        style="background-color: #0F766E; border-color: #0F766E; border-radius: 8px;">
+                        <i class="fa-solid fa-file-code me-1"></i>API 文件
+                   </a>`
+                : "";
+
             const repoBtnHtml = item.repoUrl
                 ? `<a href="${item.repoUrl}" target="_blank" rel="noopener noreferrer"
                         class="btn btn-sm flex-fill btn-outline-secondary fw-semibold d-flex align-items-center justify-content-center text-nowrap"
@@ -664,8 +673,9 @@
                             <h3 class="h5 fw-bold mb-2 project-title-text">${item.title}</h3>
                             <div class="d-flex flex-wrap gap-1 mb-2">${techHtml}</div>
                             <p class="small mb-4 flex-grow-1 project-summary-text">${item.summary}</p>
-                            <div class="d-flex flex-column flex-sm-row gap-2 mt-auto">
+                            <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 mt-auto">
                                 ${demoBtnHtml}
+                                ${apiDocBtnHtml}
                                 ${repoBtnHtml}
                             </div>
                         </div>
@@ -723,11 +733,11 @@
             document.getElementById("modalDesc").textContent = item.summary;
 
             const modalImg = document.getElementById("modalImg");
-            delete modalImg.dataset.triedSubfolder;
-            modalImg.src = item.img;
+            delete modalImg.dataset.triedAltPath;
             modalImg.onerror = function () {
                 handleImgError(this, item.id);
             };
+            modalImg.src = item.img;
 
             const demoBtn = document.getElementById("modalDemoBtn");
             if (item.demoUrl) {
