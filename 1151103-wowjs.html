@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>動畫練習</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    <link rel="stylesheet" href="css/all.min.css"><!-- 少這行心臟不會出現 -->
+    <link rel="stylesheet" href="css/myall.css">
+    <style>
+        .box01{
+            height: 180px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container my-5"><div class="row g-4 my-4">
+        <!-- 1. 淺灰藍 (Section 1~8) -->
+        <div class="col-md-4">
+            <div class="box01 p-4 wow animate__slideInLeft" data-wow-duration="1.5s" data-wow-delay="0s" data-wow-iteration="1"
+                    style="background-color: #d6e1ec; color: #1e293b; min-height: 180px; border-radius: 16px; border: 1px solid #cbd5e1; box-shadow: 0 10px 25px rgba(51, 65, 85, 0.12);">
+                <h5 style="font-weight: bold; margin-bottom: 8px;">Section 1~8</h5>
+                <span class="badge bg-secondary mb-2">#f1f5f9 淺灰藍</span>
+                <p style="font-size: 14px; margin-bottom: 12px;">淺色底搭配深石灰字，視覺清爽明亮。</p>
+                <button class="btn btn-primary btn-sm shadow-sm">立體按鈕</button>
+            </div>
+        </div>
+
+        <!-- 2. 中灰藍 (Section 9~10) -->
+        <div class="col-md-4">
+            <div class="box01 p-4 wow animate__fadeInUp" data-wow-duration="1.5s" data-wow-delay="0.2s" data-wow-iteration="1"
+                    style="background-color: #4a5f7c; color: #f8fafc; min-height: 180px; border-radius: 16px; border: 1px solid #475569; box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);">
+                <h5 style="font-weight: bold; margin-bottom: 8px;">Section 9~10</h5>
+                <span class="badge bg-light text-dark mb-2">#334155 中灰藍</span>
+                <p style="font-size: 14px; margin-bottom: 12px;">中層過渡色，文字純白反白，陰影加深。</p>
+                <button class="btn btn-outline-light btn-sm shadow-sm">亮色按鈕</button>
+            </div>
+        </div>
+
+        <!-- 3. 深灰紫 (Section 11~15：模擬 s13 卡片微光) -->
+        <div class="col-md-4">
+            <div class="box01 p-4 wow animate__slideInRight" data-wow-duration="1.5s" data-wow-delay="0.4s" data-wow-iteration="1"
+                    style="background-color: #362d53; color: #f1f5f9; min-height: 180px; border-radius: 16px; border: 1px solid rgba(139, 92, 246, 0.4); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.45), 0 0 15px rgba(139, 92, 246, 0.2);">
+                <h5 style="font-weight: bold; margin-bottom: 8px;">Section 11~15</h5>
+                <span class="badge mb-2" style="background-color: #7c3aed; color: #fff;">#181424 深灰紫</span>
+                <p style="font-size: 14px; margin-bottom: 12px;">底層深邃暗曜紫，帶紫光邊框與立體發光陰影。</p>
+                <button class="btn btn-info btn-sm text-white shadow-sm">微光科技按鈕</button>
+            </div>
+        </div>
+        </div>
+        <div class="row my-3">
+        <div class="row">
+            <div class="col-4">
+                <div class="box01 bg-success wow animate__slideInLeft" data-wow-duration="5s" data-wow-delay="0s"
+                    data-wow-iteration="1"></div>
+            </div>
+        </div>
+        <div class="row my-3">
+            <div class="col-12 bg-primary vh-100"></div>
+        </div>
+        <div class="row">
+            <div class="col-4 mt-3">
+                <div class="box01 bg-info wow animate__slideInRight" data-wow-duration="2s" data-wow-delay="0s"
+                    data-wow-iteration="1"></div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-4 mt-3">
+                <div class="box01 bg-warning wow animate__slideInRight" data-wow-duration="4s" data-wow-delay="0s"
+                    data-wow-iteration="1"></div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-4 mt-3">
+                <div class="box01 bg-secondary wow animate__slideInRight" data-wow-duration="6s" data-wow-delay="0s"
+                    data-wow-iteration="1"></div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12 mt-3">
+                <div class="display-1 fw-900 wow animate__slideInRight" data-wow-duration="8s"
+                    data-wow-delay="0s" data-wow-iteration="1">
+                    動畫測試
+                </div>
+            </div>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-4 mt-3">
+                <i class="fa-solid fa-heart-pulse text-danger wow animate__heartBeat" style="font-size: 200px;" data-wow-duration="1s" data-wow-delay="3s"
+                    data-wow-iteration="infinite"></i>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="js/wow.min.js"></script>
+    <script>
+        new WOW().init(); //init初始化
+    </script>
+</body>
+</html>

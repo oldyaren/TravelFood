@@ -1,27 +1,782 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>學習歷程首頁</title>
-    <link rel="stylesheet" href="css/myall.css">
+    <title>李興鋒（字涯任）｜全端開發作品集 Portfolio</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/all.min.css">
+    <style>
+        :root {
+            --bg-main: #d6e1ec;
+            --bg-card: rgba(255, 255, 255, 0.88);
+            --text-dark: #1e293b;
+            --text-muted: #475569;
+            --accent: #0284c7;
+            --accent-dark: #0369a1;
+            --border-soft: rgba(74, 95, 124, 0.18);
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, sans-serif;
+            line-height: 1.6;
+        }
+
+        /* 頂部導覽列 */
+        .top-nav {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-soft);
+            position: sticky;
+            top: 0;
+            z-index: 1030;
+        }
+
+        /* 頂部招牌 Hero 區 */
+        .hero-box {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(235, 243, 250, 0.92) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(74, 95, 124, 0.14);
+        }
+
+        .avatar-img {
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.22);
+        }
+
+        /* 區塊標題 */
+        .section-heading {
+            border-left: 5px solid var(--accent);
+            padding-left: 14px;
+        }
+
+        /* 作品卡片 */
+        .project-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 8px 22px rgba(74, 95, 124, 0.12);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .project-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 30px rgba(2, 132, 199, 0.18);
+            border-color: rgba(2, 132, 199, 0.45);
+        }
+
+        .project-card.is-featured {
+            border-top: 4px solid var(--accent);
+        }
+
+        /* 截圖容器 */
+        .thumb-wrap {
+            position: relative;
+            width: 100%;
+            height: 190px;
+            background: #e2e8f0;
+            overflow: hidden;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        .thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            transition: transform 0.35s ease;
+            display: block;
+        }
+
+        .project-card:hover .thumb-wrap img {
+            transform: scale(1.04);
+        }
+
+        .thumb-zoom-hint {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(15, 23, 42, 0.72);
+            color: #ffffff;
+            font-size: 0.75rem;
+            padding: 3px 9px;
+            border-radius: 999px;
+            pointer-events: none;
+        }
+
+        .featured-ribbon {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+        }
+
+        /* 技術標籤 */
+        .tech-badge {
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 0.76rem;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        /* 分類按鈕 */
+        .filter-btn {
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 6px 16px;
+            border: 1px solid rgba(2, 132, 199, 0.3);
+            background: rgba(255, 255, 255, 0.75);
+            color: var(--accent-dark);
+            transition: all 0.2s ease;
+        }
+
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+        }
+
+        /* 統計數字小膠囊 */
+        .stat-pill {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 0.88rem;
+        }
+
+        /* 頁尾 */
+        .site-footer {
+            background: rgba(30, 41, 59, 0.92);
+            color: #cbd5e1;
+        }
+
+        html,
+        body {
+            overflow-x: hidden;
+        }
+
+        .project-title-text {
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+
+        .project-summary-text {
+            color: #475569;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 480px) {
+            .thumb-wrap {
+                height: 175px;
+            }
+
+            .filter-btn {
+                font-size: 0.82rem;
+                padding: 5px 12px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <div class="mytitle-01">學習歷程筆記展示</div>
-    <ul>
-        <li><a href="1150923-ex01Ai04room-rwd.html" target="_blank">練習01，使用CSS語法配版面</a></li>
-        <li><a href="1150929-javascript-travelfood-ai01.html" target="_blank">JS語法練習、使用OpenData - 地方美食資料練習(1150929)</a></li>
-        <li>
-            <a href="1151013-ch7-flex-ex01.html">ch7 flex - 時間軸</a>
-        </li>
-        <li>
-            <a href="1151027-ch8-form-ex02-ai02.html">AI輔助全端程式設計 - 企業教育訓練招生網(教學模擬版)</a>
-        </li>
-        <li>
-            <a href=""></a>
-        </li>
-    </ul>
-    <script src="js/jquery-4.0.0.js"></script>
-    
+
+    <!-- 頂部導覽列 -->
+    <nav class="top-nav py-2">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <a href="#" class="text-decoration-none fw-bold fs-5" style="color: var(--text-dark);">
+                <i class="fa-solid fa-layer-group me-2" style="color: var(--accent);"></i>李興鋒｜作品集索引
+            </a>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="#featured" class="btn btn-sm btn-link text-decoration-none fw-semibold"
+                    style="color: var(--text-muted);">精選作品</a>
+                <a href="#all-projects" class="btn btn-sm btn-link text-decoration-none fw-semibold"
+                    style="color: var(--text-muted);">全部作品</a>
+                <a href="1151103-SPA-Resume.html" class="btn btn-sm text-white fw-bold px-3"
+                    style="background-color: var(--accent); border-radius: 8px;">
+                    <i class="fa-solid fa-id-card me-1"></i>查看完整履歷
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主容器：上方外距縮成 1/3（pt-2 pt-md-3） -->
+    <main class="container pt-2 pt-md-3 pb-4 pb-md-5">
+
+        <!-- 1. 個人招牌 Hero 區：照片與姓名置中於正上方，方框上內距縮成 1/3（pt-2 pt-md-3） -->
+        <section class="hero-box pt-2 pt-md-3 pb-4 px-4 px-md-5 mb-5 text-center">
+            <div class="d-flex flex-column align-items-center">
+                <!-- 照片在正中上方 -->
+                <img src="./images/617487.jpg" alt="李興鋒個人照片" class="avatar-img mb-2"
+                    onerror="this.onerror=null; this.src='https://placehold.co/200x200/e0f2fe/0369a1?text=Portfolio';">
+
+                <!-- 姓名緊接在正中上方 -->
+                <h1 class="fw-bold mb-2" style="font-size: clamp(1.45rem, 2.4vw, 1.95rem);">
+                    李興鋒（字涯任）
+                </h1>
+
+                <!-- 職稱與條件標籤 -->
+                <div class="d-flex flex-wrap justify-content-center align-items-center gap-2 mb-3">
+                    <span class="badge text-bg-primary px-3 py-1">Full-Stack Developer｜前後端實作與系統整合</span>
+                    <span class="badge bg-white text-secondary border px-3 py-1">台中市 / 遠端混合</span>
+                    <span class="badge bg-white text-success border border-success-subtle px-3 py-1">兩週內可報到</span>
+                </div>
+
+                <!-- 簡介（已誠實調整 Vue 為持續進修中） -->
+                <p class="mb-3 mx-auto" style="color: var(--text-muted); max-width: 760px;">
+                    結合 20 年空軍紀律與系統邏輯實戰訓練，專注於
+                    <strong>RWD 切版、JavaScript 非同步串接、Python Flask / SQLite CRUD 整合</strong>，
+                    目前亦持續進修 <strong>Vue 前端框架開發</strong>。下方可點擊任意作品<strong>放大截圖</strong>或<strong>直接線上預覽操作</strong>。
+                </p>
+
+                <!-- 行動按鈕 -->
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a href="1151103-SPA-Resume.html" class="btn fw-bold text-white px-4"
+                        style="background: linear-gradient(135deg, #0284c7, #0369a1); border-radius: 10px;">
+                        <i class="fa-solid fa-file-lines me-1"></i> 前往完整 SPA 履歷
+                    </a>
+                    <a href="https://github.com/oldyaren" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-outline-dark fw-semibold px-3" style="border-radius: 10px;">
+                        <i class="fa-brands fa-github me-1"></i> GitHub 總倉庫
+                    </a>
+                    <a href="https://line.me/ti/p/M__oAG0E90" target="_blank" rel="noopener noreferrer"
+                        class="btn text-white fw-semibold px-3" style="background-color: #06c755; border-radius: 10px;">
+                        <i class="fa-brands fa-line me-1"></i> LINE 聯繫面試
+                    </a>
+                    <a href="mailto:glutton14@gmail.com" class="btn btn-outline-primary fw-semibold px-3"
+                        style="border-radius: 10px;">
+                        <i class="fa-solid fa-envelope me-1"></i> Email
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 精選代表作區（自動呈現 featured: true 的項目） -->
+        <section id="featured" class="mb-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+                <div class="section-heading">
+                    <h2 class="fw-bold mb-1 h3">⭐ 精選代表作（HR / 面試官推薦優先瀏覽）</h2>
+                    <p class="mb-0 small" style="color: var(--text-muted);">
+                        涵蓋 SPA 履歷、ERP 庫存管理、OpenData 串接、AJAX RWD 表格與前後端整合實作
+                    </p>
+                </div>
+                <div class="stat-pill fw-semibold" style="color: var(--accent-dark);">
+                    精選收錄：<span id="featuredCount">0</span> 件
+                </div>
+            </div>
+
+            <div id="featuredGrid" class="row g-4"></div>
+        </section>
+
+        <hr class="my-5" style="border-color: rgba(74, 95, 124, 0.25);">
+
+        <!-- 3. 其他作品集檔案庫（預設顯示其餘 12 件，可切換全部 18 件或依分類篩選） -->
+        <section id="all-projects" class="mb-5">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+                <div class="section-heading">
+                    <h2 class="fw-bold mb-1 h3">🗂️ 其他作品集與檔案庫（Other & All Projects）</h2>
+                    <p class="mb-0 small" style="color: var(--text-muted);">
+                        下方預設展示其餘 12 件實作作品（依日期由新到舊排序）；亦可切換檢視全部 18 件或依技術篩選
+                    </p>
+                </div>
+                <div class="stat-pill fw-semibold" style="color: var(--text-dark);">
+                    目前顯示：<span id="visibleCount">0</span> / <span id="totalCount">0</span> 件作品
+                </div>
+            </div>
+
+            <!-- 篩選列 + 搜尋框 -->
+            <div class="row g-3 align-items-center mb-4">
+                <div class="col-lg-8 d-flex flex-wrap gap-2" id="filterButtons">
+                    <button type="button" class="filter-btn active" data-filter="other">其他作品（12）</button>
+                    <button type="button" class="filter-btn" data-filter="all">全部作品（18）</button>
+                    <button type="button" class="filter-btn" data-filter="featured">⭐ 精選（6）</button>
+                    <button type="button" class="filter-btn" data-filter="html-css">HTML / CSS / RWD</button>
+                    <button type="button" class="filter-btn" data-filter="js-api">JS / AJAX / API</button>
+                    <button type="button" class="filter-btn" data-filter="backend">後端 / CRUD / API</button>
+                </div>
+                <div class="col-lg-4">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fa-solid fa-magnifying-glass text-secondary"></i>
+                        </span>
+                        <input type="text" id="searchInput" class="form-control border-start-0"
+                            placeholder="搜尋作品名稱、檔名、CRUD、API...">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 作品卡片網格 -->
+            <div id="allGrid" class="row g-4"></div>
+
+            <!-- 搜尋無結果提示 -->
+            <div id="emptyState" class="text-center py-5 d-none">
+                <p class="fs-5 text-secondary mb-2">找不到符合條件的作品</p>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="resetFilters()">重設篩選條件</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="site-footer py-4 mt-5">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <div>
+                &copy; 2026 李興鋒（字涯任）Full-Stack Portfolio ｜ 歡迎面試邀約與技術交流
+            </div>
+            <div class="d-flex gap-3">
+                <a href="1151103-SPA-Resume.html" class="text-decoration-none text-info">完整 SPA 履歷</a>
+                <a href="https://github.com/oldyaren/TravelFood" target="_blank"
+                    class="text-decoration-none text-light">GitHub 倉庫</a>
+                <a href="#" class="text-decoration-none text-light">▲ 回到頂端</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 截圖放大預覽彈窗 (Modal) -->
+    <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                <div class="modal-header bg-light">
+                    <div>
+                        <span id="modalNo" class="badge text-bg-primary me-2"></span>
+                        <h5 class="modal-title d-inline fw-bold" id="modalTitle"></h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-dark text-center">
+                    <img id="modalImg" src="" alt="作品大圖預覽" class="img-fluid"
+                        style="max-height: 65vh; object-fit: contain;">
+                </div>
+                <div class="modal-footer d-flex flex-wrap justify-content-between align-items-center gap-2 bg-white">
+                    <div class="text-start small text-secondary" id="modalDesc" style="max-width: 520px;"></div>
+                    <div class="d-flex gap-2 ms-auto">
+                        <a id="modalDemoBtn" href="#" target="_blank" class="btn btn-sm text-white fw-bold px-3"
+                            style="background-color: var(--accent);">
+                            <i class="fa-solid fa-globe me-1"></i>開啟網頁預覽
+                        </a>
+                        <a id="modalRepoBtn" href="#" target="_blank"
+                            class="btn btn-sm btn-outline-dark fw-semibold px-3">
+                            <i class="fa-brands fa-github me-1"></i>查看原始碼
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script>
+        // =========================================================================
+        // 📌 18 件作品骨架（上方精選 6 件 + 下方其他 12 件，皆依新→舊排序）
+        // 圖名與 html 檔名相同；後續上傳各作品 HTML 時，可逐一替換 title / tech / summary
+        // =========================================================================
+        const projectsData = [
+// ---------- ⭐ 精選代表作（6 件，由新到舊） ----------
+            {
+                id: "01",
+                title: "SPA 互動式個人履歷網站（1151103）",
+                category: "html-css",
+                featured: true,
+                tech: ["HTML5 / CSS3", "Bootstrap 5", "WOW.js", "Mobile 導覽樹"],
+                summary: "整合 15 個區塊與手機專屬互動導覽樹的單頁式履歷，具備數據動態遞增、作品集展示與 LINE / Email 即時聯絡功能。",
+                img: "images/1151103-SPA-Resume.png",
+                demoUrl: "1151103-SPA-Resume.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "02",
+                title: "NexusERP 產品與庫存管理系統（CRUD + 雙模式）",
+                category: "backend",
+                featured: true,
+                tech: ["JavaScript / jQuery", "Flask + SQLite API", "LocalStorage 雙模式", "RWD 表格"],
+                summary: "企業級產品庫存總覽系統，具備 KPI 數據統計卡片、表頭點選即時搜尋、分頁與 Modal 編輯；支援串接 Flask + SQLite 後端 API，離線時自動切換 LocalStorage 互動展示模式。",
+                img: "images/nexuserp.png",
+                demoUrl: "nexuserp.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "03",
+                title: "Flask API 產品庫存查詢與編修系統（CRUD-R）",
+                category: "backend",
+                featured: true,
+                tech: ["Python Flask API", "jQuery AJAX", "PATCH / DELETE", "RWD 表格"],
+                summary: "串接 Flask 後端 RESTful API 的產品庫存管理列表，具備 KPI 資產統計、表頭不重複清單即時篩選、分頁演算法，以及 Modal 編輯（PATCH）與 SweetAlert2 刪除（DELETE）功能。",
+                img: "images/1151110-ch8-forms-CRUD-R-ai02-FlashAPI.png",
+                demoUrl: "1151110-ch8-forms-CRUD-R-ai02-FlashAPI.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "04",
+                title: "Flask API 產品資料建檔表單系統（CRUD-C）",
+                category: "backend",
+                featured: true,
+                tech: ["Python Flask API", "jQuery AJAX POST", "表單即時驗證", "SweetAlert2"],
+                summary: "串接 Flask 後端 RESTful API 的產品建檔系統，具備字數與區間即時驗證、Range 滑桿連動、建檔前預覽確認單（#showmsg），以及 AJAX POST 寫入資料庫與自動重設流程。",
+                img: "images/1151110-ch8-forms-CRUD-C-ai02-FlashAPI.png",
+                demoUrl: "1151110-ch8-forms-CRUD-C-ai02-FlashAPI.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "05",
+                title: "json-server 產品庫存查詢列表（CRUD-R 企業版）",
+                category: "backend",
+                featured: true,
+                tech: ["json-server API", "jQuery AJAX", "KPI 統計", "RWD 表格"],
+                summary: "串接 json-server RESTful API 的產品庫存管理列表，具備 KPI 資產統計、表頭不重複清單即時篩選、分頁演算法，以及 Modal 編輯（PATCH）與刪除（DELETE）功能。",
+                img: "images/1151110-ch8-forms-CRUD-R-ai02.png",
+                demoUrl: "1151110-ch8-forms-CRUD-R-ai02.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "06",
+                title: "json-server 產品資料建檔表單（CRUD-C 企業版）",
+                category: "backend",
+                featured: true,
+                tech: ["json-server API", "jQuery AJAX POST", "表單即時驗證", "SweetAlert2"],
+                summary: "串接 json-server RESTful API 的產品建檔系統，具備字數與區間即時驗證、Range 滑桿連動、建檔前預覽確認單（#showmsg），以及 AJAX POST 新增寫入與自動重設流程。",
+                img: "images/1151110-ch8-forms-CRUD-C-ai02.png",
+                demoUrl: "1151110-ch8-forms-CRUD-C-ai02.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+
+            // ---------- 🗂️ 其他作品集（12 件，依檔名日期由新到舊） ----------
+            {
+                id: "07",
+                title: "產品庫存查詢列表基礎版（CRUD-R）",
+                category: "backend",
+                featured: false,
+                tech: ["jQuery AJAX", "Bootstrap 5", "分頁演算法", "RWD 表格"],
+                summary: "串接 json-server API 讀取產品資料的基礎版列表，具備每頁 5 筆分頁切換、Modal 編輯（PATCH）、SweetAlert2 刪除確認（DELETE）與手機版卡片化表格排版。",
+                img: "images/1151110-ch8-forms-CRUD-R.png",
+                demoUrl: "1151110-ch8-forms-CRUD-R.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "08",
+                title: "產品資料建檔表單基礎版（CRUD-C）",
+                category: "backend",
+                featured: false,
+                tech: ["jQuery AJAX POST", "Bootstrap 5", "表單驗證", "SweetAlert2"],
+                summary: "串接 json-server API 的產品新增表單，具備字數與區間即時驗證、Range 滑桿數量調整、送出前預覽確認區（#showmsg）及 SweetAlert2 新增結果提示。",
+                img: "images/1151110-ch8-forms-CRUD-C.png",
+                demoUrl: "1151110-ch8-forms-CRUD-C.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "09",
+                title: "WOW.js 捲動視差與配色系統展示（1151103）",
+                category: "html-css",
+                featured: false,
+                tech: ["WOW.js", "Animate.css", "Font Awesome", "CSS 配色層級"],
+                summary: "結合 WOW.js 與 Animate.css 製作捲動進場動畫與心跳特效，並實際展示淺灰藍、中灰藍至深灰紫三段式色彩層級與立體微光陰影設計。",
+                img: "images/1151103-wowjs.png",
+                demoUrl: "1151103-wowjs.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "10",
+                title: "AI 全端課程線上報名系統（深色星空主題）",
+                category: "js-api",
+                featured: false,
+                tech: ["Bootstrap 5", "表單驗證", "AJAX 縣市選單", "深色玻璃擬態"],
+                summary: "深邃星空與玻璃擬態風格的教育訓練招生頁，整合姓名、Email、密碼強度的即時格式驗證、AJAX 縣市下拉選單、複選課程與單選上課方式。",
+                img: "images/1151027-ch8-form-ex02-ai02.png",
+                demoUrl: "1151027-ch8-form-ex02-ai02.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "11",
+                title: "Bootstrap 5 Flexbox 彈性排版與排序實作（ch7）",
+                category: "html-css",
+                featured: false,
+                tech: ["Bootstrap 5", "Flexbox", "Order 斷點排序", "RWD"],
+                summary: "系統化演練 Flex 方向反轉（flex-row-reverse）、主軸與交叉軸對齊（justify-content / align-self），以及依螢幕斷點動態調整元件順序的 order 響應式排版。",
+                img: "images/1151008-ch7-flex.png",
+                demoUrl: "1151008-ch7-flex.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "12",
+                title: "Bootstrap 5 響應式斷點隱藏與格線切換（ex01）",
+                category: "html-css",
+                featured: false,
+                tech: ["Bootstrap 5", "Grid System", "Display 斷點", "RWD"],
+                summary: "運用 col-sm / col-md / col-lg / col-xl 多層格線與 d-*-none / d-*-block 顯示控制，精準實作不同螢幕寬度下自動切換欄數與隱藏特定區塊的 RWD 版面。",
+                img: "images/1151006-ex01.png",
+                demoUrl: "1151006-ex01.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "13",
+                title: "Bootstrap 5 格線系統、推移與欄數控制（ch6）",
+                category: "html-css",
+                featured: false,
+                tech: ["Bootstrap 5", "Grid / Offset", "Gutter", "row-cols"],
+                summary: "全面演練 Bootstrap 5 12 等分格線（col-1~12）、RWD 斷點、offset 推移階梯、Gutter 間距控制（g-0~5），以及 row-cols-{斷點}-{欄數} 自動排版。",
+                img: "images/1151006-ch6.png",
+                demoUrl: "1151006-ch6.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "14",
+                title: "CSS 偽元素驅動 RWD 自適應表格（BS1-table）",
+                category: "html-css",
+                featured: false,
+                tech: ["Bootstrap 5", "CSS ::before", "attr(data-th)", "RWD 表格"],
+                summary: "運用 CSS Media Queries 與 ::before 偽元素搭配 attr(data-th)，將桌面版飲料產品資料表在手機螢幕（≤768px）自動重構為直覺卡片式排版。",
+                img: "images/1151001-BS1-table.png",
+                demoUrl: "1151001-BS1-table.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "15",
+                title: "農村地方美食響應式卡片探索頁（BS1）",
+                category: "js-api",
+                featured: false,
+                tech: ["Bootstrap 5", "jQuery", "OpenData JSON", "RWD 卡片"],
+                summary: "整合 Bootstrap 5 格線系統與農村美食 OpenData，實作等高卡片、圖片 object-fit 裁切、破圖自動容錯（onerror）與手機單欄無水平捲軸排版。",
+                img: "images/1151001-BS1.png",
+                demoUrl: "1151001-BS1.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "16",
+                title: "OpenData 地方美食資料動態渲染（1150929）",
+                category: "js-api",
+                featured: false,
+                tech: ["JavaScript", "jQuery", "forEach 渲染", "CSS RWD"],
+                summary: "透過 JavaScript forEach 與 jQuery append() 讀取地方美食 JSON 資料集，動態生成餐廳圖卡、店家名稱與聯絡電話，並支援 1024px 斷點單欄切換。",
+                img: "images/1150929-javascript-travelfood.png",
+                demoUrl: "1150929-javascript-travelfood.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "17",
+                title: "JavaScript 與 jQuery DOM 操作暨 JSON 演練（1150924）",
+                category: "js-api",
+                featured: false,
+                tech: ["JavaScript ES6", "jQuery", "Array / JSON", "forEach 迴圈"],
+                summary: "練習原生 DOM 與 jQuery 選擇器操作、九九乘法表巢狀迴圈、陣列走訪，以及將多筆人員 JSON 物件陣列動態渲染至 HTML 頁面。",
+                img: "images/1150924-javascript.png",
+                demoUrl: "1150924-javascript.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "18",
+                title: "純手寫 HTML & CSS 商業版面與 RWD 切版（1150923）",
+                category: "html-css",
+                featured: false,
+                tech: ["HTML5", "CSS3 變數", "float 導覽列", "Media Queries"],
+                summary: "早期純手寫 HTML/CSS 商業空間切版作品，運用 CSS 變數管理主題色、陰影與圓角按鈕，並透過 @media (max-width: 1024px) 實作手機版導覽與文字縮放。",
+                img: "images/1150923-ex01Ai04room.png",
+                demoUrl: "1150923-ex01Ai04room.html",
+                repoUrl: "https://github.com/oldyaren"
+            }
+        ];
+
+        const activeProjects = projectsData.slice(0, 50);
+        let currentFilter = "other";
+        let currentKeyword = "";
+        const modalInstance = new bootstrap.Modal(document.getElementById("previewModal"));
+
+        function fallbackImgUrl(item) {
+            return `https://placehold.co/600x360/e2e8f0/0369a1?text=${encodeURIComponent("Project " + item.id)}`;
+        }
+
+        function handleImgError(imgEl, id) {
+            const item = activeProjects.find(p => p.id === id);
+            if (!item) return;
+            if (!imgEl.dataset.triedAltPath) {
+                imgEl.dataset.triedAltPath = "1";
+                if (item.img.startsWith("images/")) {
+                    imgEl.src = item.img.replace(/^images\//, "");
+                } else {
+                    imgEl.src = `images/${item.img}`;
+                }
+            } else {
+                imgEl.onerror = null;
+                imgEl.src = fallbackImgUrl(item);
+            }
+        }
+
+        function createCardHTML(item) {
+            const techHtml = item.tech.map(t => `<span class="tech-badge">${t}</span>`).join("");
+            const featuredBadge = item.featured ? `<span class="featured-ribbon">⭐ 精選</span>` : "";
+            const demoBtnHtml = item.demoUrl
+                ? `<a href="${item.demoUrl}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm flex-fill text-white fw-bold d-flex align-items-center justify-content-center text-nowrap"
+                        style="background-color: #0284c7; border-radius: 8px;">
+                        <i class="fa-solid fa-globe me-1"></i>線上預覽
+                   </a>`
+                : `<button type="button" onclick="openModalById('${item.id}')"
+                        class="btn btn-sm flex-fill btn-outline-primary fw-bold d-flex align-items-center justify-content-center text-nowrap"
+                        style="border-radius: 8px;">
+                        <i class="fa-solid fa-image me-1"></i>看大圖介紹
+                   </button>`;
+
+            const repoBtnHtml = item.repoUrl
+                ? `<a href="${item.repoUrl}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm flex-fill btn-outline-secondary fw-semibold d-flex align-items-center justify-content-center text-nowrap"
+                        style="border-radius: 8px;">
+                        <i class="fa-brands fa-github me-1"></i>原始碼
+                   </a>`
+                : "";
+
+            return `
+                <div class="col-md-6 col-lg-4">
+                    <article class="project-card ${item.featured ? "is-featured" : ""}">
+                        <div class="thumb-wrap" onclick="openModalById('${item.id}')">
+                            <img src="${item.img}" alt="${item.title}" loading="lazy"
+                                onerror="handleImgError(this, '${item.id}')">
+                            ${featuredBadge}
+                            <span class="thumb-zoom-hint"><i class="fa-solid fa-magnifying-glass-plus me-1"></i>放大預覽</span>
+                        </div>
+                        <div class="p-3 p-sm-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-bold" style="color: #0284c7;">PROJECT_${item.id}</span>
+                            </div>
+                            <h3 class="h5 fw-bold mb-2 project-title-text">${item.title}</h3>
+                            <div class="d-flex flex-wrap gap-1 mb-2">${techHtml}</div>
+                            <p class="small mb-4 flex-grow-1 project-summary-text">${item.summary}</p>
+                            <div class="d-flex flex-column flex-sm-row gap-2 mt-auto">
+                                ${demoBtnHtml}
+                                ${repoBtnHtml}
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            `;
+        }
+
+        function renderFeatured() {
+            const featuredItems = activeProjects.filter(p => p.featured);
+            document.getElementById("featuredCount").textContent = featuredItems.length;
+            document.getElementById("featuredGrid").innerHTML = featuredItems.map(createCardHTML).join("");
+        }
+
+        function renderAll() {
+            const filtered = activeProjects.filter(item => {
+                const matchCategory =
+                    currentFilter === "all" ||
+                    (currentFilter === "other" && !item.featured) ||
+                    (currentFilter === "featured" && item.featured) ||
+                    item.category === currentFilter;
+
+                const kw = currentKeyword.trim().toLowerCase();
+                const matchKeyword =
+                    !kw ||
+                    item.title.toLowerCase().includes(kw) ||
+                    item.summary.toLowerCase().includes(kw) ||
+                    item.img.toLowerCase().includes(kw) ||
+                    item.tech.some(t => t.toLowerCase().includes(kw));
+
+                return matchCategory && matchKeyword;
+            });
+
+            document.getElementById("totalCount").textContent = activeProjects.length;
+            document.getElementById("visibleCount").textContent = filtered.length;
+
+            const grid = document.getElementById("allGrid");
+            const emptyState = document.getElementById("emptyState");
+
+            if (filtered.length === 0) {
+                grid.innerHTML = "";
+                emptyState.classList.remove("d-none");
+            } else {
+                emptyState.classList.add("d-none");
+                grid.innerHTML = filtered.map(createCardHTML).join("");
+            }
+        }
+
+        function openModalById(id) {
+            const item = activeProjects.find(p => p.id === id);
+            if (!item) return;
+
+            document.getElementById("modalNo").textContent = `PROJECT_${item.id}`;
+            document.getElementById("modalTitle").textContent = item.title;
+            document.getElementById("modalDesc").textContent = item.summary;
+
+            const modalImg = document.getElementById("modalImg");
+            delete modalImg.dataset.triedSubfolder;
+            modalImg.src = item.img;
+            modalImg.onerror = function () {
+                handleImgError(this, item.id);
+            };
+
+            const demoBtn = document.getElementById("modalDemoBtn");
+            if (item.demoUrl) {
+                demoBtn.href = item.demoUrl;
+                demoBtn.classList.remove("d-none");
+            } else {
+                demoBtn.classList.add("d-none");
+            }
+
+            const repoBtn = document.getElementById("modalRepoBtn");
+            if (item.repoUrl) {
+                repoBtn.href = item.repoUrl;
+                repoBtn.classList.remove("d-none");
+            } else {
+                repoBtn.classList.add("d-none");
+            }
+
+            modalInstance.show();
+        }
+
+        function resetFilters() {
+            currentFilter = "other";
+            currentKeyword = "";
+            document.getElementById("searchInput").value = "";
+            document.querySelectorAll("#filterButtons .filter-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.filter === "other");
+            });
+            renderAll();
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            renderFeatured();
+            renderAll();
+
+            document.querySelectorAll("#filterButtons .filter-btn").forEach(btn => {
+                btn.addEventListener("click", function () {
+                    document.querySelectorAll("#filterButtons .filter-btn").forEach(b => b.classList.remove("active"));
+                    this.classList.add("active");
+                    currentFilter = this.dataset.filter;
+                    renderAll();
+                });
+            });
+
+            document.getElementById("searchInput").addEventListener("input", function () {
+                currentKeyword = this.value;
+                renderAll();
+            });
+        });
+    </script>
 </body>
+
 </html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BS切版練習 - ex01。第5列淺藍1400消失，第一列藍1200消失，第二列6欄綠991變2欄success，第三列8欄1200變4欄紅danger，第四列8黃warning</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/myall.css">
+    <style>
+        .box01{
+            height: 120px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-3  pb-5"> <!-- 本來 pb-5改py-3p=padding、y=垂直方向（top + bottom）、3=Bootstrap 間距等級（對應到 1rem，即 16px，） -->
+    <!-- <div class="mytitle-04 text-start fw-900 mt-3"> 不用這行 -->
+        <div class="row">
+            <div class="col-12 d-md-none d-xl-block"> <!-- // d-md-none d-xl-block寫在這行是業界標準寫法 -->
+                <div class="box01 bg-primary "></div><!--  d-md-none d-xl-block我寫在這行也能顯示 -->
+            </div>
+        </div>
+    <!-- </div> -->
+        <div class="row">
+            <div class="col-sm-6 col-lg-4 mt-3"> <!-- 先選欲修變量，用ctrl+D逐個添加 -->
+                <div class="box01 bg-success"></div>
+            </div>
+            <div class="col-sm-6 col-lg-4 mt-3">
+                <div class="box01 bg-success"></div>
+            </div>
+            <div class="col-sm-6 col-lg-4 mt-3">
+                <div class="box01 bg-success"></div>
+            </div>
+            <div class="col-sm-6 col-lg-4 mt-3">
+                <div class="box01 bg-success"></div>
+            </div>
+            <div class="col-sm-6 col-lg-4 mt-3">
+                <div class="box01 bg-success"></div>
+            </div>
+            <div class="col-sm-6 col-lg-4 mt-3">
+                <div class="box01 bg-success"></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3">
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3 d-xl-none"><!-- col-md-3中等螢幕md如平板，解析度 ≥ 768px，這個區塊會佔據 3 格的寬度。col-xl-2在特大螢幕xl，如桌上型電腦，解析度 ≥ 1200px區塊會佔據 2 格的寬度，d-xl-none且螢幕寬xl時會隱藏。mt-3外距上方（Margin Top）設定為 3 等級。 -->
+                <div class="box01 bg-danger"></div>
+            </div>
+            <div class="col-md-3 col-xl-2 mt-3 d-xl-none">
+                <div class="box01 bg-danger"></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3 col-xl-4 mt-3">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3 d-xl-none"> <!-- col-md-3 >= 768px佔 3 個欄位。col-xl-4 >= 1200px佔用 4 個欄位。mt-3（上方間距）是 1rem，約 16px。d-xl-none ≥ 1200px隱藏 -->
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3 d-xl-none">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3 d-xl-none">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3 d-xl-none">
+                <div class="box01 bg-warning"></div>
+            </div>
+            <div class="col-md-3 col-xl-4 mt-3 d-xl-none">
+                <div class="box01 bg-warning"></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12 mt-3 d-lg-none d-xxl-block"> <!-- d-lg-none：當螢幕尺寸達到 lg>= 992px或更大時，將此區塊隱藏（d 代表 display，none 代表不顯示）。d-xxl-block：當螢幕尺寸達到 xxl>= 1400px或更大時，覆蓋前一個設定，強制將此區塊以區塊元素（block）形式顯示出來。 -->
+<!-- 標準寫法 d-lg-none d-xxl-block標準要寫在col底下，寫在自己設定的box01底下也可以。 -->
+                <div class="box01 bg-info"></div>  <!--如果box01 bg-info移到col底下也能印，但變寬 -->
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-12 mt-3"> <!-- 標準寫法 d-lg-none d-xxl-block標準要寫在col底下，寫在自己設定的box01底下也可以。 -->
+                <div class="box01 bg-info mt-3 d-lg-none d-xxl-block"></div>  <!--如果box01 bg-info移到col底下也能印，但變寬，把mt-3移到col底下，顯現和標準寫法一樣 -->
+            </div>
+        </div>
+
+    </div>
+    
+</body>
+</html>

@@ -1,1 +1,5 @@
-web/ 
+web/
+products.db
+__pycache__/
+*.pyc
+1151103-SPA-Resume-notes.html

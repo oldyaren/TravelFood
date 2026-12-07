@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript語法簡介</title>
+    <link rel="stylesheet" href="css/myall.css">
+    <style>
+        /* CSS語法 */
+    </style>
+</head>
+<body>
+    <!--註解型式 -->
+    <P class="mytitle-01" id="demo01">JAVASCRIPT 練習01</P>
+    <p class="mytitle-02" id="demo02">這是一個大標題</p>
+    <p class="mytitle-03" id="demo03">這是一個大標題</p>
+    <p class="mytitle-04" id="demo04">這是一個大標題</p>
+    <p class="mytitle-05" id="demo05">這是一個大標題</p>
+    <div id="demo06">這是一個大標題</div>
+
+//1150929課程
+    <div id="demo07"></div>
+
+    <!-- 呼叫jquery -->
+    <script src="js/jquery-4.0.0.js"></script>
+
+    <h1 class=""mytitle-2>顯示每家車子品牌並加上序號令forEach</h1>
+    <div id="demo08">
+        <p class="mytitle-04">1 :Saab</p>
+    </div>
+
+    <!-- 顯示每個人的基本資料編號1.姓名XX.年齡XX歲.居住在XX城市.職業為XXX -->
+     <h1>顯示每個人的基本資料(JSON)</h1>
+     <div id="demo09">
+        <p class="mytitle-04">編號1.姓名XX，年齡XX歲，居住在XX城市，職業為XXX。</p>
+     </div>
+    
+    <script src="js/jquery-4.0.0.js"></script>
+    <script>
+        //註解有三種不要背用快速鍵，ctrl+/無法用，改用shift+Alt+A、ctrl+K ctrl+C
+        //javascript 原生語法
+        document.getElementById("demo01").innerHTML="HELLO World";
+        document.getElementById("demo02").innerHTML="這是一個Hello02";
+        document.getElementById("demo03").innerHTML="這Hello03";
+
+        //jquery 語法 . -->class # --> id
+        $("#demo03").html("javascript 的變成jquery hello03")
+        $("#demo04").html("這是hello04")
+        $("#demo05").html("hello05在這")
+        
+        //工程師專用更簡單
+        console.log("hello")
+        //迴圈i++ 是 i=i+1 i是變數
+        for (i=0; i<10; i++){
+            console.log("hello!");
+        }
+        //變數和字串結合用 + 
+        for (i=0; i<10; i++){
+            console.log(i+":hello!");
+        }
+        //九九乘法表，每個i,j都跑九次，console.log(i+ " X " +j+ "=" +i*j)
+        for(i=1; i<10; i++){
+            for(j=1; j<10; j++){
+                console.log(i+ " X " +j +" = " +i*j);
+            }
+        }
+        //append內的p class是javascript,不是html,所以要自己刻,而且雙引號包雙引號,外層改成單引號
+        for(i=0; i<11; i++){
+            $("#demo06").append('<p class="mytitle-02">這是append hello</p>');
+        }
+
+/* 1150929課程 */
+        for(i=0; i<10; i++){
+            $("#demo07").append('<img src="images/photo6.avif" width="200px" alt="無法顯示時的文字說明">')
+        }
+
+        /* 陣列 Array */
+        const cars=["Saab這是第1台","Volvo","BMW", "Honda", "Nissan", "Audi", "Ford", "Tesla", "Porsche", "Lexus", "Benz", "Toyota", "Mazda", "Hyundai", "Ferrari", "Aston Martin", "Maserati", "Jaguar最後一乙台"
+        ];
+        console.log(cars); //預覽F12，右側console
+        console.log(cars[0]);
+        console.log(cars[1]);
+        console.log(cars[2]);
+        //使用for迴圈印出cars array的內容
+        for(i=0; i<cars.length; i++){
+            console.log(cars[i]);
+        }
+        //使用forEach讀取陣列array。再用index增加流水號，上下顯示
+        cars.forEach(function(item, index){
+            console.log(item);
+            console.log(index);
+        });
+        //顯示全部在同一行，序號與品牌顛倒，預覽時F12可顯示代碼行數，顯示在console及html易搞混
+        /* cars.forEach(function(item, index){
+            console.log(item+ ":",index);
+            //console.log(item);
+        }); */
+        //顯示每家車子品牌並加上序號(forEach)，顯示在console及html易搞混，以下是在html
+        cars.forEach(function(item, index){
+            $("#demo08").append('<p class="mytitle-04">'+ index+ ': '+ item+ '</p>');
+        });
+
+
+        //json 格式 array[object, object, object, object]
+        const persons = [
+            {
+                "name" : "小明",
+                "age" : 18,
+                "city" : "臺中市",
+                "gender" : "男",
+                "job" : "學生",
+                "salary" : 0,
+
+            },
+            {
+                "name": "小華",
+                "age": 22,
+                "city": "臺北市",
+                "gender": "女",
+                "job": "設計師",
+                "salary": 32000
+            },
+            {
+                "name": "阿偉",
+                "age": 28,
+                "city": "高雄市",
+                "gender": "男",
+                "job": "工程師",
+                "salary": 48000
+            },
+            {
+                "name": "小美",
+                "age": 25,
+                "city": "新竹市",
+                "gender": "女",
+                "job": "研究員",
+                "salary": 55000
+            },
+            {
+                "name": "志豪",
+                "age": 35,
+                "city": "臺南市",
+                "gender": "男",
+                "job": "老師",
+                "salary": 42000
+            },
+            {
+                "name": "雅婷",
+                "age": 30,
+                "city": "桃園市",
+                "gender": "女",
+                "job": "會計",
+                "salary": 38000
+            },
+            {
+                "name": "建宏",
+                "age": 41,
+                "city": "基隆市",
+                "gender": "男",
+                "job": "經理",
+                "salary": 68000
+            },
+            {
+                "name": "怡君",
+                "age": 27,
+                "city": "嘉義市",
+                "gender": "女",
+                "job": "護理師",
+                "salary": 45000
+            },
+            {
+                "name": "俊傑",
+                "age": 24,
+                "city": "彰化縣",
+                "gender": "男",
+                "job": "程式設計師",
+                "salary": 50000
+            },
+            {
+                "name": "欣怡",
+                "age": 33,
+                "city": "新北市",
+                "gender": "女",
+                "job": "行銷專員",
+                "salary": 40000
+            }
+        ]
+        console.log(persons); //印出陣列
+        //印出每筆，若要city資料則.city
+        persons.forEach(function(item,index){
+            console.log(item.city);
+        })
+        //html顯示每個人的基本資料編號1.姓名XX.年齡XX歲.居住在XX城市.職業為XXX
+        persons.forEach(function(item,index){
+            $("#demo09").append('<p class="mytitle-04">編號' + index +'.姓名' +item.name+ '，年齡' +item.age+ '歲，居住在' +item.city+ '城市，職業為' +item.job+ '。</p>');
+        });
+
+    </script>
+</body>
+</html>

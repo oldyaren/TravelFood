@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>玄機美學 XUANJI V3 — 3D 互動命理與確定性規則系統</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    /* ============================================================
+       Figma Variables / Design Tokens (可直接對應 Figma 變數)
+    ============================================================ */
+    :root {
+      --bg-canvas: #0B0C10;
+      --surface-glass: rgba(18, 20, 28, 0.84);
+      --surface-solid: #141720;
+      --surface-card: #1A1E2A;
+      --border-default: rgba(212, 175, 55, 0.28);
+      --accent-primary: #D4AF37;
+      --accent-glow: rgba(212, 175, 55, 0.32);
+      --text-primary: #F3EFE4;
+      --text-muted: #9EA3B0;
+      --state-good: #4ADE80;
+      --state-bad: #F87171;
+      --state-warn: #FBBF24;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-serif: "Noto Serif TC", "PMingLiU", Georgia, serif;
+      --font-sans: "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    }
+
+    body.tech-mode {
+      --bg-canvas: #040914;
+      --surface-glass: rgba(8, 20, 38, 0.86);
+      --surface-solid: #091526;
+      --surface-card: #0D1E36;
+      --border-default: rgba(0, 240, 255, 0.35);
+      --accent-primary: #00F0FF;
+      --accent-glow: rgba(0, 240, 255, 0.32);
+      --text-primary: #E6F7FF;
+      --text-muted: #7AA3C2;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      transition: background 0.4s ease, color 0.3s ease;
+    }
+
+    /* 底層 3D WebGL 畫框 (對應 Figma: Layer_0_3D_Viewport) */
+    #webgl-viewport {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+    #canvas-main {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #canvas-main:active { cursor: grabbing; }
+
+    /* 上層 Figma Auto-Layout UI 容器 */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 28px;
+    }
+    .pointer-auto { pointer-events: auto; }
+
+    /* Top Navbar Frame */
+    .top-navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      padding: 12px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--accent-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: var(--accent-primary);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 1.2px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Figma Button Component */
+    .btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .btn.active, .btn-primary {
+      background: var(--accent-primary);
+      color: #0B0C10;
+      border-color: var(--accent-primary);
+      font-weight: 700;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      min-height: 30px;
+      font-size: 0.78rem;
+      border-radius: 8px;
+    }
+    .badge {
+      background: #EF4444;
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 99px;
+    }
+
+    /* 技術美學 HUD */
+    .tech-hud {
+      position: fixed;
+      left: 28px;
+      top: 96px;
+      z-index: 12;
+      font-family: Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--accent-primary);
+      background: rgba(4, 16, 30, 0.72);
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+      padding: 10px 14px;
+      line-height: 1.55;
+      display: none;
+      pointer-events: none;
+    }
+    body.tech-mode .tech-hud { display: block; }
+
+    /* 中央下方提示膠囊 & 法器快捷按鈕 */
+    .bottom-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-pill {
+      background: var(--surface-glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border-default);
+      border-radius: 99px;
+      padding: 7px 18px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .hero-pill strong { color: var(--accent-primary); }
+
+    .quick-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    #hover-tooltip {
+      position: fixed;
+      z-index: 30;
+      pointer-events: none;
+      background: var(--surface-solid);
+      border: 1px solid var(--accent-primary);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      display: none;
+      transform: translate(14px, -50%);
+    }
+
+    /* ============================================================
+       兩段式側邊滑出面板 (SidePanel_Variant: 340px -> 470px)
+    ============================================================ */
+    .side-panel {
+      position: fixed;
+      top: 92px;
+      bottom: 24px;
+      z-index: 28;
+      width: 340px;
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--accent-primary);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72), 0 0 26px var(--accent-glow);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.3s ease;
+    }
+    .side-panel.open { display: flex; }
+    .side-panel.dock-left { left: 28px; }
+    .side-panel.dock-right { right: 28px; }
+    .side-panel.expanded { width: 470px; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-default);
+      background: rgba(0, 0, 0, 0.25);
+    }
+    .panel-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+    }
+    .close-btn:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* IntroCard (第 1 段) */
+    .intro-card-box {
+      background: var(--surface-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .intro-card-box:hover { border-color: var(--accent-primary); }
+    .intro-tag {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 10px;
+      border-radius: 99px;
+      font-size: 0.74rem;
+      border: 1px solid var(--border-default);
+      color: var(--accent-primary);
+    }
+    .intro-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+    }
+
+    /* 表單與元件 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-family: var(--font-sans);
+      outline: none;
+    }
+    .field select option { background: #141720; color: #F3EFE4; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent-primary);
+    }
+
+    .mind-alert {
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--accent-primary);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-primary);
+    }
+    .mind-alert strong { color: var(--accent-primary); }
+
+    .result-box {
+      background: var(--surface-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-row {
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border-default);
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--accent-primary);
+      color: #0B0C10;
+    }
+
+    /* 四柱 / 五格卡片 */
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .pillar-grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .pillar {
+      text-align: center;
+      padding: 9px 6px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border-default);
+    }
+    .pillar small { display: block; color: var(--text-muted); font-size: 0.72rem; }
+    .pillar strong {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      color: var(--accent-primary);
+      margin: 3px 0;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 99px; }
+
+    /* 六爻專業卦盤表格 */
+    .gua-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border-default);
+      border-radius: 10px;
+    }
+    .gua-table {
+      width: 100%;
+      min-width: 400px;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+    }
+    .gua-table th, .gua-table td {
+      padding: 7px 6px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .gua-table th {
+      background: rgba(212, 175, 55, 0.14);
+      color: var(--accent-primary);
+      font-weight: 700;
+    }
+    .yao-bar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 8px;
+      gap: 6px;
+    }
+    .yao-yang {
+      width: 44px;
+      height: 6px;
+      background: var(--accent-primary);
+      border-radius: 2px;
+    }
+    .yao-yin-part {
+      width: 19px;
+      height: 6px;
+      background: var(--text-primary);
+      border-radius: 2px;
+    }
+    .score-pos { color: var(--state-good); font-weight: 700; }
+    .score-neg { color: var(--state-bad); font-weight: 700; }
+    .score-zero { color: var(--state-warn); font-weight: 700; }
+
+    /* 姓名筆畫微調列 */
+    .stroke-adjust-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .stroke-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border-default);
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+
+    /* 迷你 3D 陽宅容器 */
+    .mini-3d-box {
+      width: 100%;
+      height: 200px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, rgba(212, 175, 55, 0.12), rgba(0, 0, 0, 0.65));
+      border: 1px solid var(--border-default);
+      position: relative;
+      overflow: hidden;
+    }
+    .mini-3d-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* 通用彈窗 (登入註冊 / 美學理念) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface-solid);
+      border: 1px solid var(--accent-primary);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* 購物車側邊抽屜 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 55;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%;
+      max-width: 400px;
+      height: 100%;
+      background: var(--surface-solid);
+      border-left: 1px solid var(--accent-primary);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: -15px 0 45px rgba(0, 0, 0, 0.75);
+    }
+    .cart-items {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cart-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-card);
+      border: 1px solid var(--border-default);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .qty-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 80;
+      background: var(--accent-primary);
+      color: #0B0C10;
+      font-weight: 700;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      display: none;
+    }
+
+    /* ============================================================
+       Mobile-First RWD (375px ~ 480px 及平版適配)
+    ============================================================ */
+    @media (max-width: 768px) {
+      #ui-root { padding: 10px 12px; }
+      .top-navbar { padding: 10px 12px; gap: 10px; }
+      .brand-title { font-size: 0.98rem; }
+      .nav-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .nav-actions .btn { width: 100%; font-size: 0.8rem; padding: 7px 8px; }
+      .nav-actions .btn-cart-full { grid-column: span 2; }
+      .tech-hud { display: none !important; }
+      .hero-pill { font-size: 0.74rem; padding: 6px 12px; }
+      .quick-bar { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+      .quick-bar .btn { width: 100%; }
+
+      .side-panel,
+      .side-panel.dock-left,
+      .side-panel.dock-right,
+      .side-panel.expanded {
+        left: 10px;
+        right: 10px;
+        top: 74px;
+        bottom: 10px;
+        width: auto;
+        max-width: 100%;
+      }
+      .form-grid, .form-grid-3 { grid-template-columns: 1fr; }
+      .pillar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pillar-grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toast { left: 16px; right: 16px; bottom: 16px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Layer 0: 3D WebGL 畫框 -->
+  <div id="webgl-viewport">
+    <canvas id="canvas-main"></canvas>
+  </div>
+  <div id="hover-tooltip"></div>
+
+  <!-- 技術美學即時數據 HUD -->
+  <div class="tech-hud" id="tech-hud">
+    <div>[WEBGL ENGINE] THREE.JS r128</div>
+    <div>MODE: WIREFRAME + TOPOLOGY HUD</div>
+    <div id="hud-rot">COMPASS ROT: 0.0°</div>
+    <div>RAYCASTER: 4 SACRED ARTIFACTS ACTIVE</div>
+  </div>
+
+  <!-- Layer 1: Figma Auto-Layout 上層介面 -->
+  <div id="ui-root">
+    <header class="top-navbar pointer-auto">
+      <div class="brand-group">
+        <div class="brand-mark">玄</div>
+        <div>
+          <div class="brand-title">玄機美學 XUANJI</div>
+          <div class="brand-sub">3D METAPHYSICS · DETERMINISTIC ENGINE</div>
+        </div>
+      </div>
+
+      <nav class="nav-actions">
+        <button class="btn active" id="btn-style-mode" onclick="switchAesthetic('style')">✦ 風格美學</button>
+        <button class="btn" id="btn-tech-mode" onclick="switchAesthetic('tech')">◈ 技術美學</button>
+        <button class="btn" onclick="openAestheticModal()">🎨 材質與理念</button>
+        <button class="btn" id="btn-login" onclick="openAuthModal()">👤 登入 / 註冊</button>
+        <button class="btn btn-primary btn-cart-full" onclick="toggleCart(true)">
+          🛒 購物車 <span class="badge" id="cart-count">1</span>
+        </button>
+      </nav>
+    </header>
+
+    <footer class="bottom-dock pointer-auto">
+      <div class="hero-pill">
+        <strong>3D 互動提示</strong> 拖曳旋轉羅盤・滾輪縮放・點擊 4 大法器（或下方捷徑）開啟側邊面板
+      </div>
+      <div class="quick-bar">
+        <button class="btn" onclick="openArtifactPanel('bazi')">📜 01 八字命書</button>
+        <button class="btn" onclick="openArtifactPanel('divination')">🐢 02 易經卜卦</button>
+        <button class="btn" onclick="openArtifactPanel('name')">🧧 03 姓名印璽</button>
+        <button class="btn" onclick="openArtifactPanel('fengshui')">🏯 04 陽宅堪輿</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Layer 2: 兩段式側邊滑出面板 (不遮蔽中央 3D) -->
+  <aside class="side-panel dock-right pointer-auto" id="side-panel">
+    <div class="panel-header">
+      <div class="panel-title" id="panel-title">模組標題</div>
+      <button class="close-btn" onclick="closeSidePanel()" aria-label="關閉面板">✕</button>
+    </div>
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+
+  <!-- Layer 3: 會員登入/註冊 & 美學理念彈窗 -->
+  <div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <div class="panel-header" style="padding:0 0 12px 0; background:transparent;">
+        <div class="panel-title" id="modal-title">標題</div>
+        <button class="close-btn" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- Layer 4: 購物車側邊抽屜 -->
+  <div class="drawer-backdrop" id="cart-backdrop" onclick="if(event.target===this) toggleCart(false)">
+    <div class="drawer">
+      <div class="panel-header" style="padding:0 0 12px 0; background:transparent;">
+        <div class="panel-title">🛒 命理諮詢購物車</div>
+        <button class="close-btn" onclick="toggleCart(false)">✕</button>
+      </div>
+      <div class="cart-items" id="cart-items"></div>
+      <div style="border-top: 1px solid var(--border-default); padding-top: 12px; display:flex; flex-direction:column; gap:10px;">
+        <div style="display:flex; gap:8px;">
+          <input id="coupon-input" placeholder="優惠碼 XUANJI88 享 88 折" style="flex:1; padding:9px 10px; border-radius:10px; background:rgba(255,255,255,0.06); border:1px solid var(--border-default); color:var(--text-primary); font-size:0.84rem;" />
+          <button class="btn" onclick="applyCoupon()">套用</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:1rem;">
+          <span>總計金額</span>
+          <strong style="color:var(--accent-primary); font-size:1.15rem;" id="cart-total">NT$ 0</strong>
+        </div>
+        <button class="btn btn-primary" style="width:100%; padding:11px;" onclick="checkout()">確認預約結帳</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 0. 全局狀態與持久化儲存 (第 2 層會員系統 + 購物車)
+    // =========================================================================
+    const STORAGE_KEY_USERS = 'xuanji_v3_users';
+    const STORAGE_KEY_SESSION = 'xuanji_v3_session';
+    const STORAGE_KEY_CART = 'xuanji_v3_cart';
+
+    const state = {
+      aesthetic: 'style',
+      materialTheme: 'gold',
+      user: null,
+      discount: 1,
+      activeService: null,
+      panelStep: 0, // 1=IntroCard, 2=FullFeature
+      dockSideIdx: 0,
+      cart: JSON.parse(localStorage.getItem(STORAGE_KEY_CART) || 'null') || [
+        { id: 'gua_pro', name: '文王聖卦一對一精斷諮詢', price: 1600, qty: 1 }
+      ]
+    };
+
+    function getUsersDB() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_USERS) || '{}');
+    }
+    function saveUsersDB(db) {
+      localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(db));
+    }
+    function loadSession() {
+      const acc = localStorage.getItem(STORAGE_KEY_SESSION);
+      const db = getUsersDB();
+      if (acc && db[acc]) {
+        state.user = db[acc];
+        document.getElementById('btn-login').innerHTML = `👤 ${state.user.name}`;
+      }
+    }
+    function saveCart() {
+      localStorage.setItem(STORAGE_KEY_CART, JSON.stringify(state.cart));
+      updateCartBadge();
+    }
+    function recordHistory(text) {
+      if (!state.user) return;
+      const db = getUsersDB();
+      if (db[state.user.account]) {
+        db[state.user.account].history.unshift(`[${new Date().toLocaleString('zh-TW', { hour12: false })}] ${text}`);
+        db[state.user.account].history = db[state.user.account].history.slice(0, 20);
+        saveUsersDB(db);
+        state.user = db[state.user.account];
+      }
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = 'none'; }, 2800);
+    }
+
+    // =========================================================================
+    // 1. 天文精準曆法與四柱干支引擎 (1901~2099，立春換年、節氣換月、早晚子時)
+    // =========================================================================
+    const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
+    const BRANCHES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
+    const STEM_ELEM = ['木', '木', '火', '火', '土', '土', '金', '金', '水', '水'];
+    const BRANCH_ELEM = ['水', '土', '木', '木', '土', '火', '火', '土', '金', '金', '土', '水'];
+
+    // 天文太陽黃經計算 (精確至 1~2 分鐘)
+    function dateToJD(dateUtcMs) {
+      return dateUtcMs / 86400000 + 2440587.5;
+    }
+    function sunApparentLongitude(jd) {
+      const T = (jd - 2451545.0) / 36525.0;
+      const L0 = (280.46646 + T * (36000.76983 + 0.0003032 * T)) % 360;
+      const M = (357.52911 + T * (35999.05029 - 0.0001537 * T)) * Math.PI / 180;
+      const C = (1.914602 - T * (0.004817 + 0.000014 * T)) * Math.sin(M)
+              + (0.019993 - 0.000101 * T) * Math.sin(2 * M)
+              + 0.000289 * Math.sin(3 * M);
+      const trueLon = L0 + C;
+      const omega = (125.04 - 1934.136 * T) * Math.PI / 180;
+      let app = trueLon - 0.00569 - 0.00478 * Math.sin(omega);
+      return ((app % 360) + 360) % 360;
+    }
+    function angleDiff(a, b) {
+      let d = a - b;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      return d;
+    }
+    // 尋找特定西元年之指定黃經角度的節氣 UTC 時間毫秒
+    // deg: 立春=315, 驚蟄=345, 清明=15, 立夏=45, 芒種=75, 小暑=105, 立秋=135, 白露=165, 寒露=195, 立冬=225, 大雪=255, 小寒=285
+    function findSolarTermUtcMs(year, targetDeg) {
+      const approxDayMap = {
+        315: [2, 4], 345: [3, 6], 15: [4, 5], 45: [5, 5], 75: [6, 6], 105: [7, 7],
+        135: [8, 7], 165: [9, 8], 195: [10, 8], 225: [11, 7], 255: [12, 7], 285: [1, 6]
+      };
+      const [m, d] = approxDayMap[targetDeg];
+      let jd = dateToJD(Date.UTC(year, m - 1, d, 0, 0, 0));
+      for (let i = 0; i < 8; i++) {
+        const lon = sunApparentLongitude(jd);
+        const diff = angleDiff(lon, targetDeg);
+        jd -= diff / 0.9856;
+      }
+      return (jd - 2440587.5) * 86400000;
+    }
+
+    const JIE_DEFS = [
+      { deg: 315, name: '立春', branchIdx: 2, branch: '寅' },
+      { deg: 345, name: '驚蟄', branchIdx: 3, branch: '卯' },
+      { deg: 15,  name: '清明', branchIdx: 4, branch: '辰' },
+      { deg: 45,  name: '立夏', branchIdx: 5, branch: '巳' },
+      { deg: 75,  name: '芒種', branchIdx: 6, branch: '午' },
+      { deg: 105, name: '小暑', branchIdx: 7, branch: '未' },
+      { deg: 135, name: '立秋', branchIdx: 8, branch: '申' },
+      { deg: 165, name: '白露', branchIdx: 9, branch: '酉' },
+      { deg: 195, name: '寒露', branchIdx: 10, branch: '戌' },
+      { deg: 225, name: '立冬', branchIdx: 11, branch: '亥' },
+      { deg: 255, name: '大雪', branchIdx: 0, branch: '子' },
+      { deg: 285, name: '小寒', branchIdx: 1, branch: '丑' }
+    ];
+
+    // 依台灣標準時間 (UTC+8) 精算四柱干支與節氣月令
+    function computeFourPillars(year, month, day, hour, minute) {
+      const localUtcMs = Date.UTC(year, month - 1, day, hour - 8, minute, 0);
+      const liChunCurrent = findSolarTermUtcMs(year, 315);
+      const baziYear = localUtcMs >= liChunCurrent ? year : year - 1;
+
+      const yStemIdx = ((baziYear - 4) % 10 + 10) % 10;
+      const yBranchIdx = ((baziYear - 4) % 12 + 12) % 12;
+
+      // 建構 baziYear 的 12 節氣點 (小寒屬於下一年初)
+      const terms = JIE_DEFS.map(j => {
+        const ty = j.deg === 285 ? baziYear + 1 : baziYear;
+        return { ...j, ms: findSolarTermUtcMs(ty, j.deg) };
+      });
+      let activeJie = terms[0];
+      for (let i = terms.length - 1; i >= 0; i--) {
+        if (localUtcMs >= terms[i].ms) {
+          activeJie = terms[i];
+          break;
+        }
+      }
+      // 五虎遁月訣: 甲己丙作首(2), 乙庚戊為頭(4), 丙辛尋庚起(6), 丁壬壬位流(8), 戊癸甲好求(0)
+      const yinStemStart = [2, 4, 6, 8, 0, 2, 4, 6, 8, 0][yStemIdx];
+      const monthOffsetFromYin = (activeJie.branchIdx - 2 + 12) % 12;
+      const mStemIdx = (yinStemStart + monthOffsetFromYin) % 10;
+      const mBranchIdx = activeJie.branchIdx;
+
+      // 日柱基準: 2000-01-01 = 戊午日 (stem=4, branch=6), 過 24:00 即換日
+      const targetDayUtc = Date.UTC(year, month - 1, day, 0, 0, 0);
+      const baseDayUtc = Date.UTC(2000, 0, 1, 0, 0, 0);
+      const diffDays = Math.round((targetDayUtc - baseDayUtc) / 86400000);
+      const dStemIdx = ((4 + diffDays) % 10 + 10) % 10;
+      const dBranchIdx = ((6 + diffDays) % 12 + 12) % 12;
+
+      // 時辰與時序 (00:00~01:00 早子時=1, 23:00~24:00 晚子時=1)
+      let hBranchIdx = 0;
+      if (hour === 23 || hour === 0) hBranchIdx = 0;
+      else hBranchIdx = Math.floor((hour + 1) / 2);
+      const timeOrder = hBranchIdx + 1; // 子=1 ... 亥=12
+
+      // 五鼠遁時訣: 甲己還加甲(0), 乙庚丙作初(2), 丙辛從戊起(4), 丁壬庚子居(6), 戊癸何方發, 壬子是真途(8)
+      const ziStemStart = [0, 2, 4, 6, 8, 0, 2, 4, 6, 8][dStemIdx];
+      const hStemIdx = (ziStemStart + hBranchIdx) % 10;
+
+      // 旬空計算
+      const xunStartBranch = ((dBranchIdx - dStemIdx) % 12 + 12) % 12;
+      const kong1 = (xunStartBranch + 10) % 12;
+      const kong2 = (xunStartBranch + 11) % 12;
+
+      return {
+        baziYear,
+        jieName: activeJie.name,
+        jieTimeStr: new Date(activeJie.ms + 8 * 3600000).toISOString().replace('T', ' ').slice(0, 16),
+        year: { stemIdx: yStemIdx, branchIdx: yBranchIdx, text: STEMS[yStemIdx] + BRANCHES[yBranchIdx] },
+        month: { stemIdx: mStemIdx, branchIdx: mBranchIdx, text: STEMS[mStemIdx] + BRANCHES[mBranchIdx] },
+        day: { stemIdx: dStemIdx, branchIdx: dBranchIdx, text: STEMS[dStemIdx] + BRANCHES[dBranchIdx] },
+        hour: {
+          stemIdx: hStemIdx,
+          branchIdx: hBranchIdx,
+          text: STEMS[hStemIdx] + BRANCHES[hBranchIdx],
+          label: hour === 0 ? '早子時' : (hour === 23 ? '晚子時' : BRANCHES[hBranchIdx] + '時'),
+          timeOrder
+        },
+        kong: [kong1, kong2],
+        kongText: BRANCHES[kong1] + BRANCHES[kong2]
+      };
+    }
+
+    // =========================================================================
+    // 2. 《卜卦.md》V1.0 確定性規則引擎 (64卦、京房納甲、最高權重分數、9大分類)
+    // =========================================================================
+    const BAGUA = {
+      1: { name: '乾', nature: '天', elem: '金', symbol: '☰', bits: [1, 1, 1] },
+      2: { name: '兌', nature: '澤', elem: '金', symbol: '☱', bits: [1, 1, 0] },
+      3: { name: '離', nature: '火', elem: '火', symbol: '☲', bits: [1, 0, 1] },
+      4: { name: '震', nature: '雷', elem: '木', symbol: '☳', bits: [1, 0, 0] },
+      5: { name: '巽', nature: '風', elem: '木', symbol: '☴', bits: [0, 1, 1] },
+      6: { name: '坎', nature: '水', elem: '水', symbol: '☵', bits: [0, 1, 0] },
+      7: { name: '艮', nature: '山', elem: '土', symbol: '☶', bits: [0, 0, 1] },
+      8: { name: '坤', nature: '地', elem: '土', symbol: '☷', bits: [0, 0, 0] }
+    };
+
+    // 64卦名表 [上卦數 1..8][下卦數 1..8]
+    const HEX_NAMES = {
+      '1-1':'乾為天','1-2':'天澤履','1-3':'天火同人','1-4':'天雷無妄','1-5':'天風姤','1-6':'天水訟','1-7':'天山遁','1-8':'天地否',
+      '2-1':'澤天夬','2-2':'兌為澤','2-3':'澤火革','2-4':'澤雷隨','2-5':'澤風大過','2-6':'澤水困','2-7':'澤山咸','2-8':'澤地萃',
+      '3-1':'火天大有','3-2':'火澤睽','3-3':'離為火','3-4':'火雷噬嗑','3-5':'火風鼎','3-6':'火水未濟','3-7':'火山旅','3-8':'火地晉',
+      '4-1':'雷天大壯','4-2':'雷澤歸妹','4-3':'雷火豐','4-4':'震為雷','4-5':'雷風恆','4-6':'雷水解','4-7':'雷山小過','4-8':'雷地豫',
+      '5-1':'風天小畜','5-2':'風澤中孚','5-3':'風火家人','5-4':'風雷益','5-5':'巽為風','5-6':'風水渙','5-7':'風山漸','5-8':'風地觀',
+      '6-1':'水天需','6-2':'水澤節','6-3':'水火既濟','6-4':'水雷屯','6-5':'水風井','6-6':'坎為水','6-7':'水山蹇','6-8':'水地比',
+      '7-1':'山天大畜','7-2':'山澤損','7-3':'山火賁','7-4':'山雷頤','7-5':'山風蠱','7-6':'山水蒙','7-7':'艮為山','7-8':'山地剝',
+      '8-1':'地天泰','8-2':'地澤臨','8-3':'地火明夷','8-4':'地雷復','8-5':'地風升','8-6':'地水師','8-7':'地山謙','8-8':'坤為地'
+    };
+
+    // 納甲地支索引表 (子=0..亥=11)
+    const NAKJIA_INNER = {
+      1: [0, 2, 4],   // 乾: 子寅辰
+      4: [0, 2, 4],   // 震: 子寅辰
+      6: [2, 4, 6],   // 坎: 寅辰午
+      7: [4, 6, 8],   // 艮: 辰午申
+      8: [7, 5, 3],   // 坤: 未巳卯
+      5: [1, 11, 9],  // 巽: 丑亥酉
+      3: [3, 1, 11],  // 離: 卯丑亥
+      2: [5, 3, 1]    // 兌: 巳卯丑
+    };
+    const NAKJIA_OUTER = {
+      1: [6, 8, 10],  // 乾: 午申戌
+      4: [6, 8, 10],  // 震: 午申戌
+      6: [8, 10, 0],  // 坎: 申戌子
+      7: [10, 0, 2],  // 艮: 戌子寅
+      8: [1, 11, 9],  // 坤: 丑亥酉
+      5: [7, 5, 3],   // 巽: 未巳卯
+      3: [9, 7, 5],   // 離: 酉未巳
+      2: [11, 9, 7]   // 兌: 亥酉未
+    };
+    const NAKJIA_STEMS = {
+      1: ['甲', '壬'], 4: ['庚', '庚'], 6: ['戊', '戊'], 7: ['丙', '丙'],
+      8: ['乙', '癸'], 5: ['辛', '辛'], 3: ['己', '己'], 2: ['丁', '丁']
+    };
+
+    function bitsToBaguaNum(bits) {
+      for (let k = 1; k <= 8; k++) {
+        const b = BAGUA[k].bits;
+        if (b[0] === bits[0] && b[1] === bits[1] && b[2] === bits[2]) return k;
+      }
+      return 8;
+    }
+
+    // 八宮世應確定演算法
+    function getPalaceAndShiYing(upperNum, lowerNum) {
+      const u = BAGUA[upperNum].bits;
+      const l = BAGUA[lowerNum].bits;
+      const diffUL = [u[0] ^ l[0], u[1] ^ l[1], u[2] ^ l[2]];
+      const negL = [l[0] ^ 1, l[1] ^ 1, l[2] ^ 1];
+      const diffU_negL = [u[0] ^ negL[0], u[1] ^ negL[1], u[2] ^ negL[2]];
+
+      if (diffUL[0] === 0 && diffUL[1] === 0 && diffUL[2] === 0) {
+        return { palaceNum: upperNum, gen: '本宮', shi: 6, ying: 3 };
+      }
+      if (diffUL[0] === 1 && diffUL[1] === 0 && diffUL[2] === 0) {
+        return { palaceNum: upperNum, gen: '一世', shi: 1, ying: 4 };
+      }
+      if (diffUL[0] === 1 && diffUL[1] === 1 && diffUL[2] === 0) {
+        return { palaceNum: upperNum, gen: '二世', shi: 2, ying: 5 };
+      }
+      if (diffUL[0] === 1 && diffUL[1] === 1 && diffUL[2] === 1) {
+        return { palaceNum: upperNum, gen: '三世', shi: 3, ying: 6 };
+      }
+      if (diffU_negL[0] === 1 && diffU_negL[1] === 0 && diffU_negL[2] === 0) {
+        return { palaceNum: bitsToBaguaNum([u[0] ^ 1, u[1], u[2]]), gen: '四世', shi: 4, ying: 1 };
+      }
+      if (diffU_negL[0] === 1 && diffU_negL[1] === 1 && diffU_negL[2] === 0) {
+        return { palaceNum: bitsToBaguaNum([u[0] ^ 1, u[1] ^ 1, u[2]]), gen: '五世', shi: 5, ying: 2 };
+      }
+      if (diffU_negL[0] === 0 && diffU_negL[1] === 1 && diffU_negL[2] === 0) {
+        return { palaceNum: bitsToBaguaNum([u[0], u[1] ^ 1, u[2]]), gen: '游魂', shi: 4, ying: 1 };
+      }
+      // 歸魂: diffUL = [0,1,0]
+      return { palaceNum: lowerNum, gen: '歸魂', shi: 3, ying: 6 };
+    }
+
+    // 五行生剋
+    const WX_GEN = { '木': '火', '火': '土', '土': '金', '金': '水', '水': '木' };
+    const WX_CTRL = { '木': '土', '土': '水', '水': '火', '火': '金', '金': '木' };
+    function getSixRelative(palaceElem, lineElem) {
+      if (palaceElem === lineElem) return '兄弟';
+      if (WX_GEN[palaceElem] === lineElem) return '子孫';
+      if (WX_GEN[lineElem] === palaceElem) return '父母';
+      if (WX_CTRL[palaceElem] === lineElem) return '妻財';
+      return '官鬼';
+    }
+
+    // 月建順生五行量化: 旺+30, 相+30, 死-30, 休0, 囚0
+    function getMonthSeasonScore(monthBranchIdx, targetElem) {
+      const mElem = BRANCH_ELEM[monthBranchIdx];
+      if (mElem === targetElem) return { score: 30, state: '旺' };
+      if (WX_GEN[mElem] === targetElem) return { score: 30, state: '相' };
+      if (WX_CTRL[mElem] === targetElem) return { score: -30, state: '死' };
+      if (WX_GEN[targetElem] === mElem) return { score: 0, state: '休' };
+      return { score: 0, state: '囚' };
+    }
+
+    // 日辰十二地支五行量化表 (嚴格寫死《卜卦.md》與「火辰=0」定案)
+    // 地支序: 子0 丑1 寅2 卯3 辰4 巳5 午6 未7 申8 酉9 戌10 亥11
+    const DAY_SCORE_TABLE = {
+      '木': [ 30,   0,  30,  30,   0,   0,   0, -30, -30, -30,   0,  30],
+      '火': [-30,   0,  30,  30,   0,  30,  30,   0,   0,   0, -30, -30],
+      '土': [  0,  30, -30, -30, -30, -30,  30,  30,  30,   0,  30,   0],
+      '金': [  0, -30, -30,   0,  30,   0,   0,  30,  30,  30,  30,   0], // 巳(5)動態判定
+      '水': [ 30, -30,   0,   0, -30, -30,   0, -30,  30,  30, -30,  30]
+    };
+    function getDayBranchScore(dayBranchIdx, monthBranchIdx, targetElem) {
+      if (targetElem === '金' && dayBranchIdx === 5) {
+        // 金遇巳日: 遇辰(4)戌(10)丑(1)未(7)申(8)酉(9)月 +30，餘水木火月 -30
+        return [1, 4, 7, 8, 9, 10].includes(monthBranchIdx) ? 30 : -30;
+      }
+      return DAY_SCORE_TABLE[targetElem][dayBranchIdx];
+    }
+
+    // 六獸起法
+    const SIX_BEASTS = ['青龍', '朱雀', '勾陳', '騰蛇', '白虎', '玄武'];
+    function getBeastList(dayStemIdx) {
+      const startMap = [0, 0, 1, 1, 2, 3, 4, 4, 5, 5];
+      const start = startMap[dayStemIdx];
+      return [0, 1, 2, 3, 4, 5].map(i => SIX_BEASTS[(start + i) % 6]);
+    }
+
+    // 十二長生表 (依五行長生起始地支順行)
+    const CHANG_SHENG_NAMES = ['長生', '沐浴', '冠帶', '臨官', '帝旺', '衰', '病', '死', '墓', '絕', '胎', '養'];
+    const ELEM_CS_START = { '木': 11, '火': 2, '土': 2, '金': 5, '水': 8 }; // 亥, 寅, 寅, 巳, 申
+    function getTwelveStage(elem, branchIdx) {
+      const idx = (branchIdx - ELEM_CS_START[elem] + 12) % 12;
+      return CHANG_SHENG_NAMES[idx];
+    }
+    function getElemTombBranch(elem) {
+      return (ELEM_CS_START[elem] + 8) % 12; // 木未(7), 火土戌(10), 金丑(1), 水辰(4)
+    }
+
+    // 化進神 / 化退神
+    const ADVANCE_PAIRS = ['11-0', '2-3', '5-6', '8-9', '1-4', '4-7', '7-10', '10-1'];
+    const RETREAT_PAIRS = ['0-11', '9-8', '6-5', '3-2', '1-10', '10-7', '7-4', '4-1'];
+
+    // 六合對應與主客增減分: [actorBranch, targetBranch, deltaOnTarget]
+    const LIUHE_RULES = [
+      { a: 1, t: 0, d: -15, desc: '丑來合子(-15)' }, { a: 0, t: 1, d: 15, desc: '子來合丑(+15)' },
+      { a: 11, t: 2, d: 30, desc: '亥來合寅(+30)' }, { a: 2, t: 11, d: 15, desc: '寅來合亥(+15)' },
+      { a: 3, t: 10, d: -15, desc: '卯來合戌(-15)' }, { a: 10, t: 3, d: 15, desc: '戌來合卯(+15)' },
+      { a: 4, t: 9, d: 30, desc: '辰來合酉(+30)' }, { a: 9, t: 4, d: 15, desc: '酉來合辰(+15)' },
+      { a: 5, t: 8, d: -15, desc: '巳來合申(-15)' }, { a: 8, t: 5, d: 15, desc: '申來合巳(+15)' },
+      { a: 6, t: 7, d: 30, desc: '午來合未(+30)' }, { a: 7, t: 6, d: 15, desc: '未來合午(+15)' }
+    ];
+
+    function isClash(b1, b2) { return Math.abs(b1 - b2) === 6; }
+    function isHarmony(b1, b2) {
+      return LIUHE_RULES.some(r => r.a === b1 && r.t === b2);
+    }
+
+    // 判斷整卦是否為六沖卦或六合卦
+    function checkHexPattern(branches6) {
+      const clashCount = [0, 1, 2].filter(i => isClash(branches6[i], branches6[i + 3])).length;
+      const harmCount = [0, 1, 2].filter(i => isHarmony(branches6[i], branches6[i + 3])).length;
+      if (clashCount === 3) return '六沖';
+      if (harmCount === 3) return '六合';
+      return '一般';
+    }
+
+    // 問事分類定義 (9大分類 + 細分問向)
+    const GUA_CATEGORIES = [
+      { id: 'work', name: '1. 工作事業（求職／升遷／轉職）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '兄弟', inverse: false },
+      { id: 'startup', name: '2. 創業經營（營收／訂單／合夥）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '父母', inverse: false },
+      { id: 'love_m', name: '3A. 感情婚姻（男問女／陽角色）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '官鬼', inverse: false },
+      { id: 'love_f', name: '3B. 感情婚姻（女問男／陰角色）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '兄弟', inverse: false },
+      { id: 'love_same', name: '3C. 同性／現代多元感情（重世應）', yong: '應爻', yuan: '世爻', ji: '兄弟', chou: '官鬼', inverse: false },
+      { id: 'love_break', name: '3D. 求分手／求離婚／求離職（想離開）', yong: '世爻', yuan: '子孫', ji: '官鬼', chou: '妻財', inverse: true },
+      { id: 'wealth', name: '4A. 財運投資（股票／獲利／客戶付款）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '父母', inverse: false },
+      { id: 'debt_collect', name: '4B. 討債／借錢給我（求收回）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '父母', inverse: false },
+      { id: 'debt_repay', name: '4C. 還錢／債務清償（望財休囚消債）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '父母', inverse: true },
+      { id: 'exam', name: '5. 學業考試（試卷父母＋榜單官鬼）', yong: '父母', yuan: '官鬼', ji: '妻財', chou: '子孫', inverse: false },
+      { id: 'house', name: '6. 房產家宅（屋況契約／陽宅外局）', yong: '父母', yuan: '官鬼', ji: '妻財', chou: '子孫', inverse: false },
+      { id: 'health', name: '7. 健康疾病（官鬼病灶／子孫良藥）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '父母', inverse: true },
+      { id: 'law_sue', name: '8A. 訴訟官司（我方起訴告人）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '兄弟', inverse: false },
+      { id: 'law_def', name: '8B. 訴訟官司（我方被告應訴）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '兄弟', inverse: true },
+      { id: 'lost_money', name: '8C. 尋物失物（錢財／手機／毛孩）', yong: '妻財', yuan: '子孫', ji: '兄弟', chou: '父母', inverse: false },
+      { id: 'lost_doc', name: '8D. 尋物失物（證件／鑰匙／文件）', yong: '父母', yuan: '官鬼', ji: '妻財', chou: '子孫', inverse: false },
+      { id: 'travel', name: '8E. 出行旅遊（官鬼死囚休為安）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '父母', inverse: true },
+      { id: 'disturb', name: '9. 運勢干擾（查六爻官鬼干擾源）', yong: '官鬼', yuan: '妻財', ji: '子孫', chou: '父母', inverse: true }
+    ];
+
+    function buildHexagramLines(upperNum, lowerNum) {
+      const uBits = BAGUA[upperNum].bits;
+      const lBits = BAGUA[lowerNum].bits;
+      const bits6 = [...lBits, ...uBits]; // index 0..5 = 初爻..上爻
+      const lBranches = NAKJIA_INNER[lowerNum];
+      const uBranches = NAKJIA_OUTER[upperNum];
+      const branches6 = [...lBranches, ...uBranches];
+      const [sLow, sUp] = NAKJIA_STEMS[lowerNum];
+      const stems6 = [sLow, sLow, sLow, sUp, sUp, sUp];
+      return { bits6, branches6, stems6 };
+    }
+
+    function runDivinationEngine({ mode, n1, n2, n3, customDate, question, catId }) {
+      const dt = customDate || new Date();
+      const Y = dt.getFullYear(), M = dt.getMonth() + 1, D = dt.getDate();
+      const H = dt.getHours(), Min = dt.getMinutes();
+      const fp = computeFourPillars(Y, M, D, H, Min);
+
+      let lowerNum, upperNum, movingLine;
+      if (mode === 'number') {
+        lowerNum = (n1 % 8) || 8;
+        upperNum = (n2 % 8) || 8;
+        movingLine = (n3 % 6) || 6; // 1..6
+      } else {
+        upperNum = (H % 8) || 8;
+        lowerNum = (Min % 8) || 8;
+        movingLine = ((H + Min + fp.hour.timeOrder) % 6) || 6;
+      }
+
+      const mainData = buildHexagramLines(upperNum, lowerNum);
+      const changedBits6 = [...mainData.bits6];
+      changedBits6[movingLine - 1] = changedBits6[movingLine - 1] ^ 1;
+      const chLowerNum = bitsToBaguaNum(changedBits6.slice(0, 3));
+      const chUpperNum = bitsToBaguaNum(changedBits6.slice(3, 6));
+      const chData = buildHexagramLines(chUpperNum, chLowerNum);
+
+      const mainName = HEX_NAMES[`${upperNum}-${lowerNum}`];
+      const changedName = HEX_NAMES[`${chUpperNum}-${chLowerNum}`];
+      const palaceInfo = getPalaceAndShiYing(upperNum, lowerNum);
+      const palaceElem = BAGUA[palaceInfo.palaceNum].elem;
+      const beasts = getBeastList(fp.day.stemIdx);
+
+      // 卦身與世身
+      const shiBranchIdx = mainData.branches6[palaceInfo.shi - 1];
+      const shiIsYang = mainData.bits6[palaceInfo.shi - 1] === 1;
+      const guaShenBranchIdx = ((shiIsYang ? 0 : 6) + (palaceInfo.shi - 1)) % 12;
+      const guaShenOnHex = mainData.branches6.includes(guaShenBranchIdx);
+      const shiShenPos = (shiBranchIdx % 6) + 1;
+
+      // 驛馬 (依日支)
+      const dB = fp.day.branchIdx;
+      const yiMaBranch = [8, 0, 4].includes(dB) ? 2 : ([2, 6, 10].includes(dB) ? 8 : ([5, 9, 1].includes(dB) ? 11 : 5));
+
+      // 本宮首卦 (供借伏神)
+      const purePalaceData = buildHexagramLines(palaceInfo.palaceNum, palaceInfo.palaceNum);
+      const presentRelatives = new Set();
+
+      // 基礎構建 6 爻 + 變爻
+      const lines = [0, 1, 2, 3, 4, 5].map(idx => {
+        const lineNo = idx + 1;
+        const isMoving = lineNo === movingLine;
+        const bIdx = mainData.branches6[idx];
+        const elem = BRANCH_ELEM[bIdx];
+        const rel = getSixRelative(palaceElem, elem);
+        presentRelatives.add(rel);
+
+        const chBIdx = chData.branches6[idx];
+        const chElem = BRANCH_ELEM[chBIdx];
+        const chRel = getSixRelative(palaceElem, chElem);
+
+        const mInfo = getMonthSeasonScore(fp.month.branchIdx, elem);
+        const dScore = getDayBranchScore(fp.day.branchIdx, fp.month.branchIdx, elem);
+        const monthDayBase = mInfo.score + dScore;
+
+        let selfScore = monthDayBase;
+        const scoreLogs = [`月(${mInfo.state})${mInfo.score >= 0 ? '+' : ''}${mInfo.score}`, `日${dScore >= 0 ? '+' : ''}${dScore}`];
+
+        if (isMoving) {
+          selfScore += 20;
+          scoreLogs.push('動+20');
+          // 進退神
+          const pairKey = `${bIdx}-${chBIdx}`;
+          if (ADVANCE_PAIRS.includes(pairKey)) {
+            selfScore += 30;
+            scoreLogs.push('進神+30');
+          } else if (RETREAT_PAIRS.includes(pairKey)) {
+            selfScore -= 30;
+            scoreLogs.push('退神-30');
+          }
+          // 回頭生剋 (本位變爻對動爻加減分)
+          if (WX_GEN[chElem] === elem) {
+            selfScore += 15;
+            scoreLogs.push('回頭生+15');
+          } else if (WX_CTRL[chElem] === elem) {
+            selfScore -= 15;
+            scoreLogs.push('回頭剋-15');
+          }
+        }
+
+        // 六合能量 (來自月建、日辰、動爻及本位變爻)
+        const actors = [
+          { b: fp.month.branchIdx, tag: '月' },
+          { b: fp.day.branchIdx, tag: '日' }
+        ];
+        if (isMoving) actors.push({ b: chBIdx, tag: '變' });
+        else actors.push({ b: mainData.branches6[movingLine - 1], tag: '動' });
+
+        actors.forEach(act => {
+          const rule = LIUHE_RULES.find(r => r.a === act.b && r.t === bIdx);
+          if (rule) {
+            selfScore += rule.d;
+            scoreLogs.push(`${act.tag}${rule.desc}`);
+          }
+        });
+
+        // 變爻自身能量
+        let chScore = null;
+        if (isMoving) {
+          const cmInfo = getMonthSeasonScore(fp.month.branchIdx, chElem);
+          const cdScore = getDayBranchScore(fp.day.branchIdx, fp.month.branchIdx, chElem);
+          chScore = cmInfo.score + cdScore;
+        }
+
+        const isEmpty = fp.kong.includes(bIdx);
+        const chIsEmpty = fp.kong.includes(chBIdx);
+        const stage = getTwelveStage(elem, fp.day.branchIdx);
+        const tombBranch = getElemTombBranch(elem);
+
+        return {
+          lineNo,
+          bit: mainData.bits6[idx],
+          chBit: changedBits6[idx],
+          isMoving,
+          isShi: lineNo === palaceInfo.shi,
+          isYing: lineNo === palaceInfo.ying,
+          isShiShen: lineNo === shiShenPos,
+          isYiMa: bIdx === yiMaBranch,
+          stem: mainData.stems6[idx],
+          branchIdx: bIdx,
+          branch: BRANCHES[bIdx],
+          elem,
+          rel,
+          beast: beasts[idx],
+          chBranchIdx: chBIdx,
+          chBranch: BRANCHES[chBIdx],
+          chElem,
+          chRel,
+          chScore,
+          monthDayBase,
+          selfScore,
+          scoreLogs,
+          isEmpty,
+          chIsEmpty,
+          stage,
+          inDayTomb: fp.day.branchIdx === tombBranch && monthDayBase <= 0,
+          inMoveTomb: isMoving && chBIdx === tombBranch && monthDayBase <= 0,
+          hidden: null,
+          statusFlags: []
+        };
+      });
+
+      // 二次掃描：月破、日破、暗動、真空、真墓
+      const movingElem = lines[movingLine - 1].elem;
+      const movingBranch = lines[movingLine - 1].branchIdx;
+      lines.forEach(l => {
+        const monthClash = isClash(fp.month.branchIdx, l.branchIdx);
+        const dayClash = isClash(fp.day.branchIdx, l.branchIdx);
+        const moveClash = !l.isMoving && isClash(movingBranch, l.branchIdx);
+
+        if (monthClash) {
+          if (l.selfScore > 0) l.statusFlags.push('月沖(正分不算破)');
+          else if (l.selfScore === 0) {
+            const hasHelp = WX_GEN[BRANCH_ELEM[fp.day.branchIdx]] === l.elem || WX_GEN[movingElem] === l.elem;
+            l.statusFlags.push(hasHelp ? '月沖(0分受扶不算破)' : '月破');
+          } else l.statusFlags.push('月破');
+        }
+        if (dayClash) {
+          if (l.selfScore > 0) l.statusFlags.push(l.isMoving ? '日沖' : '暗動(日沖旺相)');
+          else if (l.selfScore === 0) {
+            const hasHelp = WX_GEN[BRANCH_ELEM[fp.month.branchIdx]] === l.elem || WX_GEN[movingElem] === l.elem;
+            l.statusFlags.push(hasHelp ? '日沖(0分受扶不算破)' : '日破');
+          } else l.statusFlags.push('日破');
+        }
+        if (l.isEmpty) {
+          const isBroken = l.statusFlags.some(f => f.includes('月破') || f.includes('日破')) || moveClash;
+          if (l.monthDayBase <= 0 && isBroken) l.statusFlags.push('真空');
+          else if (l.isMoving && (isClash(fp.month.branchIdx, l.chBranchIdx) || WX_CTRL[l.chElem] === l.elem)) l.statusFlags.push('真空(動化破剋)');
+          else l.statusFlags.push('旬空');
+        }
+        if (l.inDayTomb) l.statusFlags.push('入日墓(真墓)');
+        if (l.inMoveTomb) l.statusFlags.push('動化墓(真墓)');
+        if (l.stage === '沐浴') l.statusFlags.push('臨沐浴');
+        if (l.stage === '絕') l.statusFlags.push('臨絕');
+      });
+
+      // 安伏神與出伏判定
+      const allRels = ['父母', '兄弟', '官鬼', '妻財', '子孫'];
+      allRels.filter(r => !presentRelatives.has(r)).forEach(missingRel => {
+        for (let idx = 0; idx < 6; idx++) {
+          const pbIdx = purePalaceData.branches6[idx];
+          const pElem = BRANCH_ELEM[pbIdx];
+          const pRel = getSixRelative(palaceElem, pElem);
+          if (pRel === missingRel) {
+            const fly = lines[idx];
+            const hSeason = getMonthSeasonScore(fp.month.branchIdx, pElem).score;
+            const hDay = getDayBranchScore(fp.day.branchIdx, fp.month.branchIdx, pElem);
+            const hScore = hSeason + hDay;
+            let flyRelation = '飛伏比和';
+            if (WX_GEN[fly.elem] === pElem) flyRelation = '飛來生伏(長生可用)';
+            else if (WX_CTRL[pElem] === fly.elem) flyRelation = '伏剋飛(出暴)';
+            else if (WX_GEN[pElem] === fly.elem) flyRelation = '伏去生飛(洩氣)';
+            else if (WX_CTRL[fly.elem] === pElem) flyRelation = '飛剋伏(傷身)';
+
+            const flyWeak = fly.selfScore <= 0 || fly.isEmpty || fly.statusFlags.some(f => f.includes('破') || f.includes('墓'));
+            const canEmerge = hScore > 0 && (flyRelation.includes('飛來生伏') || flyWeak || flyRelation.includes('出暴'));
+            fly.hidden = {
+              rel: missingRel,
+              branch: BRANCHES[pbIdx],
+              elem: pElem,
+              score: hScore,
+              flyRelation,
+              canEmerge
+            };
+            break;
+          }
+        }
+      });
+
+      // 三合局與三刑/二刑偵測
+      const sanHeList = [
+        { name: '寅午戌三合火局', req: [2, 6, 10], elem: '火' },
+        { name: '巳酉丑三合金局', req: [5, 9, 1], elem: '金' },
+        { name: '申子辰三合水局', req: [8, 0, 4], elem: '水' },
+        { name: '亥卯未三合木局', req: [11, 3, 7], elem: '木' }
+      ];
+      const mvLine = lines[movingLine - 1];
+      const activeSanHe = [];
+      // 嚴格三合: 須最少2個動/變/月/日參與(含動爻與月日)
+      const poolBranches = new Set([mvLine.branchIdx, mvLine.chBranchIdx, fp.month.branchIdx, fp.day.branchIdx]);
+      if (mvLine.selfScore >= 0) {
+        sanHeList.forEach(sh => {
+          if (sh.req.every(b => poolBranches.has(b))) activeSanHe.push(sh.name);
+        });
+      }
+
+      const xingNotes = [];
+      const activeSet = [mvLine.branchIdx, fp.month.branchIdx, fp.day.branchIdx];
+      if ([1, 7, 10].filter(b => activeSet.includes(b)).length >= 2) xingNotes.push('丑戌未三刑觸動（主有苦難言，分數越低刑越重）');
+      if ([2, 5, 8].filter(b => activeSet.includes(b)).length >= 2) xingNotes.push('寅巳申三刑觸動（主有苦難言，分數越低刑越重）');
+      if (activeSet.includes(0) && activeSet.includes(3)) xingNotes.push('子卯互刑（注意無禮與人際摩擦）');
+      [4, 6, 9, 11].forEach(sb => {
+        if (activeSet.filter(x => x === sb).length >= 2) xingNotes.push(`${BRANCHES[sb]}${BRANCHES[sb]}自刑`);
+      });
+
+      // 六沖/六合卦變判定
+      const mainPattern = checkHexPattern(mainData.branches6);
+      const chPattern = checkHexPattern(chData.branches6);
+      let patternNote = `本卦${mainPattern} ➔ 變卦${chPattern}`;
+      if (mainPattern === '六沖' && chPattern === '六合') {
+        const avgCh = lines.reduce((s, l) => s + l.selfScore, 0);
+        patternNote += avgCh > 0 ? '（六沖化六合且氣旺，事先散後可復成）' : '（六沖化六合但氣弱，恐難復成）';
+      } else if (mainPattern === '六合' && chPattern === '六沖') {
+        patternNote += '（六合化六沖，事先成後散，宜防變數）';
+      }
+
+      // 問事取用神與最高權重判斷
+      const cat = GUA_CATEGORIES.find(c => c.id === catId) || GUA_CATEGORIES[0];
+      let yongLines = [];
+      if (cat.yong === '應爻') yongLines = [lines[palaceInfo.ying - 1]];
+      else if (cat.yong === '世爻') yongLines = [lines[palaceInfo.shi - 1]];
+      else yongLines = lines.filter(l => l.rel === cat.yong);
+
+      let yongHidden = null;
+      if (yongLines.length === 0) {
+        const hLine = lines.find(l => l.hidden && l.hidden.rel === cat.yong);
+        if (hLine) yongHidden = { ...hLine.hidden, lineNo: hLine.lineNo };
+      }
+
+      const shiLine = lines[palaceInfo.shi - 1];
+      const yingLine = lines[palaceInfo.ying - 1];
+      const primaryYong = yongLines.length > 0
+        ? yongLines.reduce((best, cur) => (cur.isMoving || cur.isShi ? cur : (cur.selfScore > best.selfScore ? cur : best)), yongLines[0])
+        : null;
+
+      const yongScore = primaryYong ? primaryYong.selfScore : (yongHidden ? yongHidden.score : 0);
+      const shiScore = shiLine.selfScore;
+      const evalScore = cat.id === 'love_same' ? Math.round((shiScore + yingLine.selfScore) / 2) : Math.round((yongScore + shiScore) / 2);
+
+      // 成敗機率 (依據 15 / 30 基準 + 正向/反向問事)
+      let probText = '';
+      if (!cat.inverse) {
+        if (evalScore >= 30) probText = `九成以上成功機率（用神 ${yongScore} 分・世爻 ${shiScore} 分，氣勢強旺）`;
+        else if (evalScore >= 15) probText = `六成左右成功機率（用神 ${yongScore} 分・世爻 ${shiScore} 分，尚可推進）`;
+        else if (evalScore > 0) probText = `有機會但偏吃力（綜合 ${evalScore} 分，須待旺相扶助之日）`;
+        else probText = `目前阻礙偏高（綜合 ${evalScore} 分，休囚受制，建議保守觀望）`;
+      } else {
+        if (evalScore <= 0) probText = `符合期望趨勢（目標處於休囚／負分 ${evalScore} 分，利於解除、康復或退散）`;
+        else if (evalScore < 15) probText = `趨勢尚可（目標 ${evalScore} 分，仍需配合後續時機緩解）`;
+        else probText = `目前目標氣勢仍強（${evalScore} 分，代表阻力／病症／關係仍黏著，需積極處理）`;
+      }
+
+      // 作用力定性分析（不重複加減目標分數，僅以作用爻正分論有無助益／傷害）
+      const interactionNotes = [];
+      if (primaryYong) {
+        if (mvLine.lineNo !== primaryYong.lineNo) {
+          if (mvLine.selfScore > 0) {
+            if (WX_GEN[mvLine.elem] === primaryYong.elem) interactionNotes.push(`動爻第${mvLine.lineNo}爻(${mvLine.rel})自身正分(${mvLine.selfScore}分)有力生助用神。`);
+            else if (WX_CTRL[mvLine.elem] === primaryYong.elem) interactionNotes.push(`動爻第${mvLine.lineNo}爻(${mvLine.rel})自身正分(${mvLine.selfScore}分)有力剋制用神，須留意阻力。`);
+          } else {
+            interactionNotes.push(`動爻第${mvLine.lineNo}爻(${mvLine.rel})自身僅 ${mvLine.selfScore} 分（平或負分），無足夠能量實質生剋用神。`);
+          }
+        }
+        if (mvLine.chScore > 0 && mvLine.lineNo !== primaryYong.lineNo) {
+          if (WX_GEN[mvLine.chElem] === primaryYong.elem) interactionNotes.push(`變爻(${mvLine.chRel})正分(${mvLine.chScore}分)生助用神。`);
+          if (WX_CTRL[mvLine.chElem] === primaryYong.elem) interactionNotes.push(`變爻(${mvLine.chRel})正分(${mvLine.chScore}分)剋制用神。`);
+        }
+      } else if (yongHidden) {
+        interactionNotes.push(`用神「${cat.yong}」伏藏於第${yongHidden.lineNo}爻下（${yongHidden.flyRelation}），${yongHidden.canEmerge ? '具備出伏可用條件' : '暫難出伏，待沖開飛神或伏神得助之期'}。`);
+      }
+
+      // 特定類別專斷補充 (健康中西醫、房產爻位、運勢干擾)
+      const specialNotes = [];
+      if (cat.id === 'health') {
+        const gui = lines.find(l => l.rel === '官鬼');
+        const sun = lines.find(l => l.rel === '子孫');
+        const fu = lines.find(l => l.rel === '父母');
+        if (gui) {
+          const isWest = gui.elem === '金' || gui.elem === '火' || (gui.isMoving && gui.selfScore > 0);
+          specialNotes.push(`醫療方向建議：官鬼屬${gui.elem}（臨${gui.beast}），傾向【${isWest ? '西醫精準檢查／急症處理' : '中醫調理／慢性養護'}】。`);
+        }
+        if (fu && fu.isMoving && sun && WX_CTRL[fu.elem] === sun.elem) {
+          specialNotes.push('⚠️ 醫療警訊：父母動剋子孫，代表目前藥方或醫療方向恐效果有限，建議評估更換醫師或中西醫轉換！');
+        }
+      } else if (cat.id === 'house') {
+        const y2 = lines[1], y5 = lines[4];
+        specialNotes.push(`人宅對比：五爻(人) ${y5.selfScore}分 vs 二爻(宅) ${y2.selfScore}分；應爻屬${yingLine.elem}（臨${yingLine.beast}）可參看對面建物外局與青龍白虎砂勢。`);
+      } else if (cat.id === 'disturb') {
+        const posMap = ['初爻(陰宅)', '二爻(陽宅)', '三爻(祖先)', '四爻(靈界)', '五爻(人障)', '上爻(天障)'];
+        const activeGuis = lines.filter(l => l.rel === '官鬼' && (l.isMoving || l.selfScore > 0));
+        specialNotes.push(activeGuis.length
+          ? `干擾源位置提示：${activeGuis.map(g => posMap[g.lineNo - 1]).join('、')}。`
+          : '目前官鬼氣弱安靜，未見明顯外在干擾。');
+      }
+
+      // 候選應期 (出空、逢沖、合局沖開、填實)
+      const candidatePeriods = new Set();
+      if (primaryYong) {
+        candidatePeriods.add(`${primaryYong.branch}(填實/值令)`);
+        candidatePeriods.add(`${BRANCHES[(primaryYong.branchIdx + 6) % 12]}(沖實)`);
+      }
+      if (mvLine.isEmpty) candidatePeriods.add(`${mvLine.branch}(動爻出空)`);
+      if (activeSanHe.length > 0) candidatePeriods.add('三合局待沖開之期');
+
+      return {
+        question: question || '近期所問事項',
+        modeText: mode === 'number' ? `數字卦 (${n1}-${n2}-${n3})` : `時間卦 (${String(H).padStart(2, '0')}:${String(Min).padStart(2, '0')}・時序${fp.hour.timeOrder})`,
+        fp,
+        mainName,
+        changedName,
+        palaceText: `${BAGUA[palaceInfo.palaceNum].name}宮(${palaceElem})・${palaceInfo.gen}`,
+        shi: palaceInfo.shi,
+        ying: palaceInfo.ying,
+        guaShenText: `${BRANCHES[guaShenBranchIdx]}（${guaShenOnHex ? '有上卦，具關鍵訊號' : '未上卦'}）`,
+        shiShenText: `第${shiShenPos}爻`,
+        yiMaText: BRANCHES[yiMaBranch],
+        lines,
+        activeSanHe,
+        xingNotes,
+        patternNote,
+        cat,
+        probText,
+        interactionNotes,
+        specialNotes,
+        candidatePeriods: Array.from(candidatePeriods).join(' ／ ')
+      };
+    }
+
+    // =========================================================================
+    // 3. 主 3D 場景 (Three.js: 八卦羅盤 + 四大法器 + 3D 骰子/龜殼儀式氛圍)
+    // =========================================================================
+    const mainCanvas = document.getElementById('canvas-main');
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 3.4, 8.8);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: mainCanvas, antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+    scene.add(new THREE.AmbientLight(0xFFFFFF, 0.72));
+    const keyLight = new THREE.DirectionalLight(0xFFE088, 1.45);
+    keyLight.position.set(5, 8, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x00F0FF, 1.0, 28);
+    rimLight.position.set(-5, -2, 5);
+    scene.add(rimLight);
+
+    function createCompassTexture(accentHex = '#D4AF37') {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 1024;
+      const ctx = c.getContext('2d');
+      const cx = 512, cy = 512;
+      ctx.clearRect(0, 0, 1024, 1024);
+      ctx.strokeStyle = accentHex;
+      ctx.fillStyle = accentHex;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      [480, 425, 330, 230, 130].forEach((r, idx) => {
+        ctx.lineWidth = idx === 0 ? 6 : 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      for (let i = 0; i < 72; i++) {
+        const a = (i / 72) * Math.PI * 2;
+        const r1 = i % 3 === 0 ? 425 : 455;
+        ctx.lineWidth = i % 3 === 0 ? 3 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(a) * 480, cy + Math.sin(a) * 480);
+        ctx.stroke();
+      }
+      const trigrams = ['乾 ☰', '兌 ☱', '離 ☲', '震 ☳', '巽 ☴', '坎 ☵', '艮 ☶', '坤 ☷'];
+      ctx.font = 'bold 34px serif';
+      trigrams.forEach((txt, i) => {
+        const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * 380, cy + Math.sin(a) * 380);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(txt, 0, 0);
+        ctx.restore();
+      });
+      ctx.font = 'bold 28px serif';
+      BRANCHES.forEach((txt, i) => {
+        const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        ctx.save();
+        ctx.translate(cx + Math.cos(a) * 280, cy + Math.sin(a) * 280);
+        ctx.rotate(a + Math.PI / 2);
+        ctx.fillText(txt, 0, 0);
+        ctx.restore();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    const compassGroup = new THREE.Group();
+    scene.add(compassGroup);
+
+    const discMat = new THREE.MeshStandardMaterial({
+      map: createCompassTexture('#D4AF37'),
+      transparent: true,
+      roughness: 0.35,
+      metalness: 0.72,
+      side: THREE.DoubleSide
+    });
+    const compassDisc = new THREE.Mesh(new THREE.CircleGeometry(2.75, 64), discMat);
+    compassDisc.rotation.x = -Math.PI / 2;
+    compassGroup.add(compassDisc);
+
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.85, roughness: 0.25 });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x1B4D3E, metalness: 0.35, roughness: 0.2 });
+
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.06, 16, 100), metalMat);
+    outerRing.rotation.x = Math.PI / 2;
+    compassGroup.add(outerRing);
+
+    const gyro1 = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.03, 12, 80), metalMat);
+    gyro1.rotation.x = 0.65;
+    compassGroup.add(gyro1);
+
+    const gyro2 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 12, 80), metalMat);
+    gyro2.rotation.y = 0.85;
+    compassGroup.add(gyro2);
+
+    const centerCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), coreMat);
+    centerCrystal.position.y = 0.38;
+    compassGroup.add(centerCrystal);
+
+    const techGrid = new THREE.GridHelper(26, 32, 0x00F0FF, 0x0A2E45);
+    techGrid.position.y = -1.65;
+    techGrid.visible = false;
+    scene.add(techGrid);
+
+    // 4 個客製化 3D 法器節點
+    function createRedBookTex(text) {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 360;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#991B1B';
+      ctx.fillRect(0, 0, 256, 360);
+      ctx.strokeStyle = '#D4AF37';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(14, 14, 228, 332);
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 34px serif';
+      ctx.textAlign = 'center';
+      text.split('').forEach((ch, idx) => ctx.fillText(ch, 128, 86 + idx * 52));
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildArtifactGroup(id) {
+      const g = new THREE.Group();
+      if (id === 'bazi') {
+        // 攤開的紅紙四柱命書
+        const leftPage = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 0.82, 0.05),
+          new THREE.MeshStandardMaterial({ map: createRedBookTex('年月四柱'), roughness: 0.45 })
+        );
+        leftPage.position.set(-0.27, 0, 0.06);
+        leftPage.rotation.y = 0.35;
+        const rightPage = new THREE.Mesh(
+          new THREE.BoxGeometry(0.58, 0.82, 0.05),
+          new THREE.MeshStandardMaterial({ map: createRedBookTex('日時命書'), roughness: 0.45 })
+        );
+        rightPage.position.set(0.27, 0, 0.06);
+        rightPage.rotation.y = -0.35;
+        const spine = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 0.84, 12),
+          new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.85, roughness: 0.25 })
+        );
+        g.add(leftPage, rightPage, spine);
+      } else if (id === 'divination') {
+        // 3D 龜殼 + 兩顆 8 面骰與 6 面骰 (視覺氛圍與誠心儀式感)
+        const shellMat = new THREE.MeshStandardMaterial({ color: 0xB48327, metalness: 0.82, roughness: 0.28 });
+        const shellDome = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), shellMat);
+        shellDome.scale.set(1.15, 0.72, 1.38);
+        const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 24), shellMat);
+        shellRim.rotation.x = Math.PI / 2;
+        shellRim.scale.set(1.08, 1.32, 1);
+        const d8Red = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.24, 0),
+          new THREE.MeshStandardMaterial({ color: 0xB91C1C, roughness: 0.3, metalness: 0.4 })
+        );
+        d8Red.position.set(-0.56, 0.38, 0.28);
+        const d8Dark = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.24, 0),
+          new THREE.MeshStandardMaterial({ color: 0x1E293B, roughness: 0.3, metalness: 0.5 })
+        );
+        d8Dark.position.set(0.56, 0.38, 0.28);
+        const d6 = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.28, 0.28),
+          new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.3 })
+        );
+        d6.position.set(0, 0.62, -0.2);
+        g.add(shellDome, shellRim, d8Red, d8Dark, d6);
+      } else if (id === 'name') {
+        // 立體玉金印璽 + 下方宣紙朱紅印章
+        const sealBase = new THREE.Mesh(
+          new THREE.BoxGeometry(0.62, 0.42, 0.62),
+          new THREE.MeshStandardMaterial({ color: 0x34D399, roughness: 0.22, metalness: 0.3 })
+        );
+        sealBase.position.y = 0.25;
+        const sealTop = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.85, roughness: 0.2 })
+        );
+        sealTop.position.y = 0.56;
+        const paper = new THREE.Mesh(
+          new THREE.BoxGeometry(0.88, 0.04, 0.88),
+          new THREE.MeshStandardMaterial({ color: 0xF5F0E1, roughness: 0.8 })
+        );
+        paper.position.y = -0.22;
+        const stamp = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.46, 0.46),
+          new THREE.MeshBasicMaterial({ color: 0xDC2626 })
+        );
+        stamp.rotation.x = -Math.PI / 2;
+        stamp.position.y = -0.195;
+        g.add(sealBase, sealTop, paper, stamp);
+      } else {
+        // 立體宅院模型 + 底座迷你風水羅盤
+        const baseDisc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.62, 0.66, 0.08, 32),
+          new THREE.MeshStandardMaterial({ color: 0xD4AF37, metalness: 0.8, roughness: 0.28 })
+        );
+        baseDisc.position.y = -0.18;
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.68, 0.42, 0.56),
+          new THREE.MeshStandardMaterial({ color: 0x94A3B8, roughness: 0.45 })
+        );
+        body.position.y = 0.08;
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(0.56, 0.36, 4),
+          new THREE.MeshStandardMaterial({ color: 0xB45309, roughness: 0.4 })
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = 0.46;
+        g.add(baseDisc, body, roof);
+      }
+      return g;
+    }
+
+    const artifactSpecs = [
+      { id: 'bazi', label: '01 八字命理｜紅紙四柱命書', angle: 0 },
+      { id: 'divination', label: '02 易經卜卦｜3D 龜殼與靈動骰', angle: Math.PI / 2 },
+      { id: 'name', label: '03 姓名解析｜玉金印璽與篆印', angle: Math.PI },
+      { id: 'fengshui', label: '04 陽宅風水｜立體宅院羅盤模型', angle: Math.PI * 1.5 }
+    ];
+
+    const orbitNodes = [];
+    const hitTargets = [];
+    artifactSpecs.forEach(spec => {
+      const grp = buildArtifactGroup(spec.id);
+      grp.userData = { id: spec.id, label: spec.label, baseAngle: spec.angle };
+      // 隱形點擊包圍球，讓手機與滑鼠更好點擊
+      const hitMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.85, 12, 12),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.userData = { id: spec.id, label: spec.label, parentGrp: grp };
+      grp.add(hitMesh);
+      scene.add(grp);
+      orbitNodes.push(grp);
+      hitTargets.push(hitMesh);
+    });
+
+    // 星塵粒子
+    const pCount = 420;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount * 3; i++) pPos[i] = (Math.random() - 0.5) * 22;
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({ color: 0xD4AF37, size: 0.055, transparent: true, opacity: 0.65 });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // 滑鼠/觸控互動
+    let isDragging = false, dragMoved = false, prevX = 0, prevY = 0;
+    let targetRotY = 0, targetRotX = 0.25, targetZoom = 8.8;
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const tooltip = document.getElementById('hover-tooltip');
+    let hoveredId = null;
+
+    mainCanvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      dragMoved = false;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (isDragging) {
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+        targetRotY += dx * 0.008;
+        targetRotX = Math.max(-0.4, Math.min(1.05, targetRotX + dy * 0.006));
+        prevX = e.clientX;
+        prevY = e.clientY;
+      }
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hitTargets);
+      if (hits.length > 0 && !isDragging) {
+        hoveredId = hits[0].object.userData.id;
+        mainCanvas.style.cursor = 'pointer';
+        tooltip.style.display = 'block';
+        tooltip.style.left = e.clientX + 'px';
+        tooltip.style.top = e.clientY + 'px';
+        tooltip.textContent = hits[0].object.userData.label;
+      } else {
+        hoveredId = null;
+        mainCanvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+        tooltip.style.display = 'none';
+      }
+    });
+
+    mainCanvas.addEventListener('click', () => {
+      if (dragMoved) return;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hitTargets);
+      if (hits.length > 0) {
+        openArtifactPanel(hits[0].object.userData.id);
+      }
+    });
+    mainCanvas.addEventListener('wheel', (e) => {
+      targetZoom = Math.max(5.2, Math.min(13.5, targetZoom + e.deltaY * 0.004));
+    }, { passive: true });
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    let clockT = 0;
+    function animateMain() {
+      requestAnimationFrame(animateMain);
+      clockT += 0.01;
+      compassGroup.rotation.y += (targetRotY - compassGroup.rotation.y) * 0.08 + 0.0018;
+      compassGroup.rotation.x += (targetRotX - compassGroup.rotation.x) * 0.08;
+      camera.position.z += (targetZoom - camera.position.z) * 0.08;
+
+      gyro1.rotation.z += 0.008;
+      gyro2.rotation.x -= 0.01;
+      centerCrystal.rotation.y += 0.014;
+      centerCrystal.position.y = 0.38 + Math.sin(clockT * 2) * 0.08;
+
+      orbitNodes.forEach((node, idx) => {
+        const a = node.userData.baseAngle + clockT * 0.28 + compassGroup.rotation.y * 0.45;
+        node.position.x = Math.cos(a) * 3.75;
+        node.position.z = Math.sin(a) * 3.75;
+        node.position.y = Math.sin(clockT * 2 + idx) * 0.22 + 0.35;
+        node.rotation.y += 0.012;
+        const targetScale = hoveredId === node.userData.id ? 1.22 : 1.0;
+        node.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.15);
+      });
+
+      particles.rotation.y += state.aesthetic === 'tech' ? 0.0024 : 0.0007;
+      if (state.aesthetic === 'tech') {
+        document.getElementById('hud-rot').textContent =
+          `COMPASS ROT: ${((compassGroup.rotation.y * 180 / Math.PI) % 360).toFixed(1)}°`;
+      }
+      renderer.render(scene, camera);
+    }
+    animateMain();
+
+    // =========================================================================
+    // 4. 雙美學切換與材質設定
+    // =========================================================================
+    function getThemeHex() {
+      if (state.materialTheme === 'jade') return '#5EEAD4';
+      if (state.materialTheme === 'crimson') return '#FB7185';
+      return '#D4AF37';
+    }
+    function applyMeshWireframe(isTech, hexNum) {
+      metalMat.wireframe = isTech;
+      coreMat.wireframe = isTech;
+      metalMat.color.setHex(hexNum);
+      pMat.color.setHex(hexNum);
+      orbitNodes.forEach(grp => {
+        grp.traverse(child => {
+          if (child.isMesh && child.material && child.material.visible !== false) {
+            child.material.wireframe = isTech;
+          }
+        });
+      });
+    }
+    function switchAesthetic(mode) {
+      state.aesthetic = mode;
+      const isTech = mode === 'tech';
+      document.body.classList.toggle('tech-mode', isTech);
+      document.getElementById('btn-tech-mode').classList.toggle('active', isTech);
+      document.getElementById('btn-style-mode').classList.toggle('active', !isTech);
+
+      const hexStr = isTech ? '#00F0FF' : getThemeHex();
+      const hexNum = parseInt(hexStr.replace('#', '0x'));
+      applyMeshWireframe(isTech, hexNum);
+      discMat.map = createCompassTexture(hexStr);
+      discMat.needsUpdate = true;
+      techGrid.visible = isTech;
+      keyLight.color.setHex(isTech ? 0x00F0FF : 0xFFE088);
+      showToast(isTech ? '已切換：技術美學（線框拓樸與 HUD）' : '已切換：風格美學（墨玉流金光影）');
+    }
+    function setMaterialTheme(theme) {
+      state.materialTheme = theme;
+      if (state.aesthetic === 'tech') switchAesthetic('style');
+      const hexStr = getThemeHex();
+      const hexNum = parseInt(hexStr.replace('#', '0x'));
+      document.documentElement.style.setProperty('--accent-primary', hexStr);
+      metalMat.color.setHex(hexNum);
+      pMat.color.setHex(hexNum);
+      discMat.map = createCompassTexture(hexStr);
+      discMat.needsUpdate = true;
+      showToast('已套用 3D 羅盤材質光影');
+    }
+    function openAestheticModal() {
+      openModalRaw('🎨 風格美學 × 技術美學 材質設定', `
+        <p style="font-size:0.86rem; color:var(--text-muted); line-height:1.6;">
+          本系統採 Figma Variables 與 Auto Layout 結構設計，支援隨時切換「風格美學」材質光影或「技術美學」WebGL 線框拓樸。
+        </p>
+        <div class="form-grid">
+          <div class="result-box">
+            <strong style="color:#D4AF37;">✦ 風格美學材質切換</strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-sm" onclick="setMaterialTheme('gold')">黑金流沙</button>
+              <button class="btn btn-sm" onclick="setMaterialTheme('jade')">青玉月白</button>
+              <button class="btn btn-sm" onclick="setMaterialTheme('crimson')">硃砂赤金</button>
+            </div>
+          </div>
+          <div class="result-box">
+            <strong style="color:#00F0FF;">◈ 技術美學模式</strong>
+            <button class="btn btn-sm" onclick="switchAesthetic('tech')">啟用幾何線框與 HUD</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 5. 兩段式側邊滑出面板控制 (IntroCard 340px -> FullFeature 470px)
+    // =========================================================================
+    const SERVICE_INTRO = {
+      bazi: {
+        title: '01 / 八字命理（節氣精算版）',
+        tag: '紅紙四柱命書',
+        desc: '嚴格以「立春」換年、內建 24 節氣天文公式換月、UTC 標準曆法算日柱，搭配五虎遁與五鼠遁（支援早／晚子時）及藏干月令加權五行喜用神。'
+      },
+      divination: {
+        title: '02 / 易經卜卦（確定性規則 V1.0）',
+        tag: '3D 龜殼與靈動骰',
+        desc: '100% 依循《卜卦.md》確定性規則引擎：支援「數字卦」與「時間卦」、京房納甲六親六獸伏神、月日最高權重分數制與九大問事分類精斷。'
+      },
+      name: {
+        title: '03 / 姓名解析（康熙＋81靈數）',
+        tag: '立體玉金印璽',
+        desc: '整合康熙繁體筆畫庫、單字手動 +/- 微調校對、天人地外總五格、完整 1～81 靈動數吉凶表與三才五行生剋總評。'
+      },
+      fengshui: {
+        title: '04 / 陽宅風水（八宅＋3D 旋轉）',
+        tag: '立體宅院羅盤',
+        desc: '依據出生年與性別算出東四／西四命卦，結合八大坐向游年八星（生氣、天醫、延年、伏位與四凶），連動 3D 房屋模型即時旋轉看吉凶宮位。'
+      }
+    };
+
+    let miniAnimId = null;
+    function stopMini3D() {
+      if (miniAnimId) { cancelAnimationFrame(miniAnimId); miniAnimId = null; }
+    }
+
+    function openArtifactPanel(serviceId) {
+      stopMini3D();
+      const panel = document.getElementById('side-panel');
+      // 若點擊同一個服務且目前是第1段，直接展開至第2段
+      if (state.activeService === serviceId && state.panelStep === 1 && panel.classList.contains('open')) {
+        expandToFullFeature(serviceId);
+        return;
+      }
+      state.activeService = serviceId;
+      state.panelStep = 1;
+      state.dockSideIdx += 1;
+
+      panel.classList.remove('expanded', 'dock-left', 'dock-right');
+      panel.classList.add('open', state.dockSideIdx % 2 === 1 ? 'dock-left' : 'dock-right');
+
+      const info = SERVICE_INTRO[serviceId];
+      document.getElementById('panel-title').textContent = info.title;
+      document.getElementById('panel-body').innerHTML = `
+        <div class="intro-card-box" onclick="expandToFullFeature('${serviceId}')">
+          <span class="intro-tag">${info.tag}</span>
+          <div style="font-family:var(--font-serif); font-size:1.18rem; font-weight:700;">${info.title}</div>
+          <p class="intro-desc">${info.desc}</p>
+          <button class="btn btn-primary" style="width:100%;">點擊展開完整功能面板 ➔</button>
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted); text-align:center;">
+          💡 提示：側邊面板不遮擋中央 3D 羅盤，再次點擊上方卡片即可原地展開。
+        </div>
+      `;
+    }
+
+    function expandToFullFeature(serviceId) {
+      stopMini3D();
+      state.panelStep = 2;
+      const panel = document.getElementById('side-panel');
+      panel.classList.add('open', 'expanded');
+      if (serviceId === 'bazi') renderBaziPanel();
+      if (serviceId === 'divination') renderDivinationPanel();
+      if (serviceId === 'name') renderNamePanel();
+      if (serviceId === 'fengshui') renderFengShuiPanel();
+    }
+
+    function closeSidePanel() {
+      stopMini3D();
+      state.panelStep = 0;
+      document.getElementById('side-panel').classList.remove('open', 'expanded');
+    }
+
+    // =========================================================================
+    // 6. 模組 01：八字命理（節氣精算 + 藏干加權）
+    // =========================================================================
+    const HIDDEN_STEMS = {
+      '子': [['癸', 1]], '丑': [['己', 0.6], ['癸', 0.25], ['辛', 0.15]],
+      '寅': [['甲', 0.6], ['丙', 0.25], ['戊', 0.15]], '卯': [['乙', 1]],
+      '辰': [['戊', 0.6], ['乙', 0.25], ['癸', 0.15]], '巳': [['丙', 0.6], ['庚', 0.25], ['戊', 0.15]],
+      '午': [['丁', 0.7], ['己', 0.3]], '未': [['己', 0.6], ['丁', 0.25], ['乙', 0.15]],
+      '申': [['庚', 0.6], ['壬', 0.25], ['戊', 0.15]], '酉': [['辛', 1]],
+      '戌': [['戊', 0.6], ['辛', 0.25], ['丁', 0.15]], '亥': [['壬', 0.7], ['甲', 0.3]]
+    };
+
+    function renderBaziPanel() {
+      document.getElementById('panel-title').textContent = '01 / 八字命理（節氣精算）';
+      document.getElementById('panel-body').innerHTML = `
+        <div class="form-grid">
+          <div class="field"><label>出生國曆日期</label><input type="date" id="bz-date" value="1995-08-18"></div>
+          <div class="field">
+            <label>出生時間（時:分）</label>
+            <input type="time" id="bz-time" value="08:00">
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="calcBazi()">即時精算節氣八字</button>
+        <div id="bz-result"></div>
+      `;
+      calcBazi();
+    }
+
+    function calcBazi() {
+      const dStr = document.getElementById('bz-date').value || '1995-08-18';
+      const tStr = document.getElementById('bz-time').value || '08:00';
+      const [Y, M, D] = dStr.split('-').map(Number);
+      const [H, Min] = tStr.split(':').map(Number);
+      const fp = computeFourPillars(Y, M, D, H, Min);
+
+      const wxWeight = { '木': 0, '火': 0, '土': 0, '金': 0, '水': 0 };
+      [fp.year, fp.month, fp.day, fp.hour].forEach((p, idx) => {
+        wxWeight[STEM_ELEM[p.stemIdx]] += (idx === 2 ? 0 : 12); // 日主自身不計入幫扶總量
+        const br = BRANCHES[p.branchIdx];
+        const mult = idx === 1 ? 24 : 12; // 月令加權
+        (HIDDEN_STEMS[br] || []).forEach(([hs, ratio]) => {
+          const e = STEM_ELEM[STEMS.indexOf(hs)];
+          wxWeight[e] += ratio * mult;
+        });
+      });
+
+      const dayElem = STEM_ELEM[fp.day.stemIdx];
+      const genToDay = Object.keys(WX_GEN).find(k => WX_GEN[k] === dayElem);
+      const supportSum = wxWeight[dayElem] + wxWeight[genToDay];
+      const totalSum = Object.values(wxWeight).reduce((a, b) => a + b, 0) || 1;
+      const isStrong = supportSum / totalSum >= 0.45;
+      const ctrlDay = Object.keys(WX_CTRL).find(k => WX_CTRL[k] === dayElem);
+      const dayGen = WX_GEN[dayElem];
+      const yongShen = isStrong ? `${dayGen}、${WX_CTRL[dayElem]}、${ctrlDay}` : `${genToDay}、${dayElem}`;
+
+      const colors = { '木': '#4ADE80', '火': '#F87171', '土': '#FBBF24', '金': '#E2E8F0', '水': '#38BDF8' };
+      recordHistory(`八字排盤(${dStr} ${tStr})：${fp.year.text} ${fp.month.text} ${fp.day.text} ${fp.hour.text}`);
+
+      document.getElementById('bz-result').innerHTML = `
+        <div class="result-box">
+          <div style="font-size:0.78rem; color:var(--text-muted);">
+            節氣基準：${fp.jieName}（${fp.jieTimeStr}）｜${fp.hour.label}
+          </div>
+          <div class="pillar-grid">
+            <div class="pillar"><small>年柱</small><strong>${fp.year.text}</strong></div>
+            <div class="pillar"><small>月柱</small><strong>${fp.month.text}</strong></div>
+            <div class="pillar"><small>日主(${dayElem})</small><strong>${fp.day.text}</strong></div>
+            <div class="pillar"><small>時柱</small><strong>${fp.hour.text}</strong></div>
+          </div>
+          ${Object.keys(wxWeight).map(k => {
+            const pct = Math.round((wxWeight[k] / totalSum) * 100);
+            return `<div class="bar-row"><span style="width:22px;">${k}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, pct * 2)}%; background:${colors[k]};"></div></div><span style="width:36px; text-align:right;">${pct}%</span></div>`;
+          }).join('')}
+          <p style="font-size:0.83rem; line-height:1.55;">
+            ✦ 身強弱判定：<strong>${isStrong ? '身強' : '身弱'}</strong>（同印比占比 ${Math.round((supportSum / totalSum) * 100)}%）<br>
+            ✦ 建議喜用神：<strong>${yongShen}</strong>
+          </p>
+          <button class="btn btn-primary" onclick="addToCart('bazi_pro', '八字流年全方位詳批', 2800)">＋ 加入購物車 (NT$ 2,800)</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. 模組 02：易經卜卦面板（100% 依《卜卦.md》確定性規則引擎）
+    // =========================================================================
+    let currentGuaMode = 'number';
+
+    function renderDivinationPanel() {
+      document.getElementById('panel-title').textContent = '02 / 易經卜卦（規則引擎 V1.0）';
+      document.getElementById('panel-body').innerHTML = `
+        <div class="mind-alert">
+          <strong>🧘 靜心起卦須知：</strong>如果希望準確，須心念愈安靜愈易收到訊息，方才點擊。<br>
+          <span style="color:var(--text-muted);">原則：一卦一事、設定時間範圍、二選一分開占、問具體不問空泛。</span>
+        </div>
+
+        <div class="field">
+          <label>1. 問事類別（決定用神、原神、忌神與轉譯規則）</label>
+          <select id="gua-cat">
+            ${GUA_CATEGORIES.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>2. 所問之事（建議含時間範圍，如：三個月內能否順利轉職？）</label>
+          <input id="gua-question" placeholder="請寫出所問之事，心中默念靜心後點擊..." value="三個月內專案合作能否順利成交？" />
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" id="tab-num-gua" onclick="switchGuaMode('number')">🔢 數字卦 (3個數字)</button>
+          <button class="tab-btn" id="tab-time-gua" onclick="switchGuaMode('time')">⏱️ 時間卦 (當下24小時制)</button>
+        </div>
+
+        <div id="gua-mode-inputs"></div>
+        <div id="gua-result"></div>
+      `;
+      switchGuaMode('number');
+    }
+
+    function switchGuaMode(mode) {
+      currentGuaMode = mode;
+      document.getElementById('tab-num-gua').classList.toggle('active', mode === 'number');
+      document.getElementById('tab-time-gua').classList.toggle('active', mode === 'time');
+      const box = document.getElementById('gua-mode-inputs');
+
+      if (mode === 'number') {
+        box.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="form-grid-3">
+              <div class="field"><label>第1數 (下卦)</label><input type="number" id="num-1" min="1" max="999" value="7"></div>
+              <div class="field"><label>第2數 (上卦)</label><input type="number" id="num-2" min="1" max="999" value="2"></div>
+              <div class="field"><label>第3數 (動爻)</label><input type="number" id="num-3" min="1" max="999" value="3"></div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="executeDivination('number', true)">✨ 靜心點擊・自動產生3數成卦</button>
+            <button class="btn" style="width:100%;" onclick="executeDivination('number', false)">📝 依上方手動輸入數字成卦</button>
+          </div>
+        `;
+      } else {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        box.innerHTML = `
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="result-box" style="padding:10px 12px; font-size:0.8rem; color:var(--text-muted);">
+              點擊成卦時將擷取您按下瞬間的 24 小時制「時、分與十二地支時序」：<br>
+              上卦 = 時 ÷ 8 餘數｜下卦 = 分 ÷ 8 餘數｜動爻 = (時 + 分 + 時序) ÷ 6 餘數（目前預覽 ${hh}:${mm}）
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="executeDivination('time')">⏱️ 心念靜定・即時取時成卦</button>
+          </div>
+        `;
+      }
+    }
+
+    function executeDivination(mode, autoGen = false) {
+      const catId = document.getElementById('gua-cat').value;
+      const question = document.getElementById('gua-question').value.trim();
+      let n1 = 7, n2 = 2, n3 = 3;
+      if (mode === 'number') {
+        if (autoGen) {
+          n1 = Math.floor(Math.random() * 9) + 1;
+          n2 = Math.floor(Math.random() * 9) + 1;
+          n3 = Math.floor(Math.random() * 9) + 1;
+          document.getElementById('num-1').value = n1;
+          document.getElementById('num-2').value = n2;
+          document.getElementById('num-3').value = n3;
+        } else {
+          n1 = parseInt(document.getElementById('num-1').value, 10) || 1;
+          n2 = parseInt(document.getElementById('num-2').value, 10) || 1;
+          n3 = parseInt(document.getElementById('num-3').value, 10) || 1;
+        }
+      }
+
+      const res = runDivinationEngine({
+        mode, n1, n2, n3,
+        customDate: new Date(),
+        question,
+        catId
+      });
+
+      recordHistory(`卜卦[${res.mainName}之${res.changedName}]：${res.question}`);
+
+      // 由上爻(6)往下排至初爻(1)呈現專業六爻盤
+      const displayLines = [...res.lines].reverse();
+
+      document.getElementById('gua-result').innerHTML = `
+        <div class="result-box">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>
+              <div style="font-family:var(--font-serif); font-size:1.18rem; font-weight:700; color:var(--accent-primary);">
+                ${res.mainName} 之 ${res.changedName}
+              </div>
+              <div style="font-size:0.76rem; color:var(--text-muted);">
+                ${res.modeText}｜${res.palaceText}
+              </div>
+            </div>
+            <span class="intro-tag">${res.patternNote}</span>
+          </div>
+
+          <div style="font-size:0.78rem; background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:8px; line-height:1.6;">
+            四柱：<strong>${res.fp.year.text}年 ${res.fp.month.text}月 ${res.fp.day.text}日 ${res.fp.hour.text}時</strong>（${res.fp.jieName}令）<br>
+            旬空：<strong>${res.fp.kongText}</strong>｜驛馬：<strong>${res.yiMaText}</strong>｜世身：<strong>${res.shiShenText}</strong>｜卦身：<strong>${res.guaShenText}</strong>
+          </div>
+
+          <div class="gua-table-wrap">
+            <table class="gua-table">
+              <thead>
+                <tr>
+                  <th>六獸</th>
+                  <th>伏神</th>
+                  <th>本卦六親／納甲</th>
+                  <th>卦象</th>
+                  <th>自身分</th>
+                  <th>變爻</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${displayLines.map(l => {
+                  const scoreCls = l.selfScore > 0 ? 'score-pos' : (l.selfScore < 0 ? 'score-neg' : 'score-zero');
+                  const tagSY = l.isShi ? '<span style="color:var(--accent-primary);font-weight:700;">[世]</span>' : (l.isYing ? '<span style="color:#38BDF8;font-weight:700;">[應]</span>' : '');
+                  const yaoHtml = l.bit === 1
+                    ? `<div class="yao-bar"><div class="yao-yang"></div></div>`
+                    : `<div class="yao-bar"><div class="yao-yin-part"></div><div class="yao-yin-part"></div></div>`;
+                  const hiddenHtml = l.hidden
+                    ? `<span style="color:var(--state-warn); font-size:0.72rem;">${l.hidden.rel}${l.hidden.branch}${l.hidden.elem}<br>(${l.hidden.score}分)</span>`
+                    : '—';
+                  const chHtml = l.isMoving
+                    ? `<strong style="color:var(--accent-primary);">➔ ${l.chRel}${l.chBranch}${l.chElem}</strong><br><small>(${l.chScore}分)</small>`
+                    : '—';
+                  const flagsStr = [l.stage, l.isYiMa ? '驛馬' : '', ...l.statusFlags].filter(Boolean).join('·');
+                  return `
+                    <tr>
+                      <td>${l.beast}</td>
+                      <td>${hiddenHtml}</td>
+                      <td style="text-align:left;">
+                        ${l.rel}${l.stem}${l.branch}${l.elem} ${tagSY}
+                        <div style="font-size:0.68rem; color:var(--text-muted);">${flagsStr}</div>
+                      </td>
+                      <td>${yaoHtml}${l.isMoving ? ' <strong style="color:var(--state-bad);">動</strong>' : ''}</td>
+                      <td class="${scoreCls}" title="${l.scoreLogs.join(' ')}">${l.selfScore}分<div style="font-size:0.65rem;color:var(--text-muted);font-weight:400;">${l.scoreLogs.join(' ')}</div></td>
+                      <td>${chHtml}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div style="font-size:0.83rem; line-height:1.6; display:flex; flex-direction:column; gap:6px;">
+            <div><strong>🎯 主斷機率（最高權重分數制）：</strong>${res.probText}</div>
+            <div><strong>⚖️ 用神／動變作用（不重複計分）：</strong>${res.interactionNotes.length ? res.interactionNotes.join(' ') : '目前用神主要依自身月日分數論強弱。'}</div>
+            ${res.activeSanHe.length ? `<div><strong>🤝 三合局：</strong>${res.activeSanHe.join('、')}</div>` : ''}
+            ${res.xingNotes.length ? `<div style="color:var(--state-warn);"><strong>⚡ 刑象提示：</strong>${res.xingNotes.join('；')}</div>` : ''}
+            ${res.specialNotes.map(n => `<div><strong>📌 專科細斷：</strong>${n}</div>`).join('')}
+            <div><strong>⏳ 候選應期參考：</strong>${res.candidatePeriods || '依所問週期觀察用神旺相之期'}</div>
+          </div>
+
+          <button class="btn btn-primary" onclick="addToCart('gua_pro', '文王聖卦一對一精斷諮詢', 1600)">
+            ＋ 加入購物車：專人詳細解卦 (NT$ 1,600)
+          </button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. 模組 03：姓名解析（康熙筆畫 + 81 靈動數 + 手動 +/- 微調）
+    // =========================================================================
+    const KANGXI_STROKES = {
+      '陳':16,'林':8,'黃':12,'張':11,'李':7,'王':4,'吳':7,'劉':15,'蔡':17,'楊':13,'許':11,'鄭':19,'謝':17,'洪':10,'郭':15,'邱':12,'曾':12,'廖':14,'賴':16,'徐':10,'周':8,'葉':15,'蘇':22,'莊':13,'呂':7,'江':7,'何':7,'蕭':18,'羅':20,'高':10,'潘':16,'簡':18,'朱':6,'鍾':17,'游':13,'彭':12,'詹':13,'胡':11,'施':9,'沈':8,'余':7,'盧':16,'梁':11,'趙':14,'顏':18,'柯':9,'翁':10,'魏':18,'孫':10,'戴':18,'方':4,'宋':7,'杜':7,'范':11,'汪':8,'侯':9,'馬':10,'唐':10,'鍾':17,'連':14,'董':15,'程':12,'袁':10,'鄧':19,'傅':12,'馮':12,'曹':11,'田':5,'康':11,'石':5,'白':5,'秦':10,'蔣':17,'盧':16,
+      '宇':6,'軒':10,'子':3,'涵':12,'恩':10,'晴':12,'安':6,'平':5,'志':7,'豪':14,'偉':11,'文':4,'心':4,'怡':9,'雅':12,'婷':12,'君':7,'家':10,'明':8,'辰':7,'承':8,'瀚':20,'宥':9,'宸':10,'品':9,'希':7,'詠':12,'彤':7,'語':14,'菲':14,'庭':10,'睿':14,'澤':17,'柏':9,'宏':7,'哲':10,'凱':12,'傑':12,'銘':14,'冠':9,'廷':7,'建':9,'智':12,'嘉':14,'宜':8,'佩':8,'欣':8,'佳':8,'穎':16,'潔':16,'柔':9,'羽':6,'樂':15,'妍':7,'玄':5,'機':16
+    };
+    const LING_81_LUCK = {
+      1:'大吉｜太極之數，萬物開泰', 2:'凶｜混屯未定，分離破敗', 3:'大吉｜進取如意的吉祥之數', 4:'凶｜四象之數，待於生發', 5:'大吉｜福祿長壽，陰陽和合', 6:'大吉｜安穩餘慶，吉人天相', 7:'吉｜剛毅果斷，勇往直前', 8:'吉｜意志剛健，勤勉發展', 9:'凶｜興盡凶始，窮乏困苦', 10:'凶｜萬事終局，充滿損耗',
+      11:'大吉｜旱苗逢雨，萬物更新', 12:'凶｜意志薄弱，家庭寂寞', 13:'大吉｜智略超群，博學多才', 14:'凶｜淪落天涯，失意煩悶', 15:'大吉｜福壽雙全，德望兼備', 16:'大吉｜貴人相助，興家得助', 17:'半吉｜突破萬難，剛柔兼備', 18:'大吉｜有志竟成，內外有運', 19:'凶｜風雲蔽日，辛苦重來', 20:'凶｜非業破運，災難重重',
+      21:'大吉｜明月中天，獨立權威', 22:'凶｜秋草逢霜，懷才不遇', 23:'大吉｜旭日東昇，壯麗果敢', 24:'大吉｜家門餘慶，金錢豐盈', 25:'吉｜英俊剛毅，資性聰敏', 26:'半吉｜波瀾起伏，俠義豪氣', 27:'吉帶凶｜增長與毀損並存，宜守謙', 28:'凶｜豪傑氣概，四海漂泊', 29:'吉｜智謀兼備，慾望難足', 30:'半吉｜沉浮不定，吉凶難分',
+      31:'大吉｜智勇得志，博得名利', 32:'大吉｜僥倖多望，貴人得助', 33:'大吉｜旭日昇天，鸞鳳相會', 34:'凶｜破家亡身，財衰孤苦', 35:'大吉｜溫和平靜，優雅發展', 36:'半吉｜風浪不息，俠義救人', 37:'大吉｜權威顯達，吉人天相', 38:'半吉｜磨鐵成針，技藝可成', 39:'大吉｜富貴榮華，財帛豐盈', 40:'吉帶凶｜謹慎保安，知足常樂',
+      41:'大吉｜純陽獨秀，德望兼備', 42:'半吉｜寒蟬在柳，十藝九不成', 43:'吉帶凶｜散財破產，外祥內苦', 44:'凶｜破家亡身，暗藏慘淡', 45:'大吉｜順風揚帆，新生泰運', 46:'凶｜羅網係身，離祖成家', 47:'大吉｜點石成金，花開之象', 48:'大吉｜青松方直，德望兼備', 49:'凶｜吉凶難分，不斷辛勞', 50:'半吉｜一成一敗，吉凶參半',
+      51:'半吉｜盛衰交加，謹慎保守', 52:'大吉｜先見之明，實現大志', 53:'吉帶凶｜外觀昌隆，內懷憂患', 54:'凶｜石上栽花，難得成果', 55:'吉帶凶｜外美內苦，和順可安', 56:'凶｜浪裡行舟，歷盡艱辛', 57:'吉｜寒雪青松，晚景榮昌', 58:'半吉｜晚行遇月，先苦後甘', 59:'凶｜寒蟬悲風，時運不濟', 60:'凶｜黑暗無光，心迷意亂',
+      61:'吉帶凶｜牡丹芙蓉，名利雙收但防傲', 62:'凶｜基礎虛弱，漸入衰敗', 63:'大吉｜富貴榮華，身心安泰', 64:'凶｜骨肉分離，孤獨悲愁', 65:'大吉｜富貴長壽，光明正大', 66:'凶｜內外不和，信用缺乏', 67:'大吉｜財路亨通，志氣堅定', 68:'大吉｜興家立業，寬容好運', 69:'凶｜動搖不安，常陷逆境', 70:'凶｜殘菊逢霜，寂寞無援',
+      71:'半吉｜毫無實質，虛花一場', 72:'凶｜先甜後苦，萬事難成', 73:'半吉｜志高力微，努力有成', 74:'凶｜沉淪逆境，秋葉落寞', 75:'半吉｜守則可安，進則凶險', 76:'凶｜傾覆離散，財破家亡', 77:'半吉｜家庭有悅，半吉半凶', 78:'吉帶凶｜晚景淒涼，功德補運', 79:'凶｜挽回乏力，身疲心勞', 80:'凶｜凶星入度，清本縮尾', 81:'大吉｜萬物回春，還原復始'
+    };
+
+    let customStrokes = {};
+    function getStroke(ch) {
+      if (customStrokes[ch] !== undefined) return customStrokes[ch];
+      return KANGXI_STROKES[ch] || ((ch.charCodeAt(0) % 15) + 4);
+    }
+    function adjStroke(ch, delta) {
+      customStrokes[ch] = Math.max(1, getStroke(ch) + delta);
+      calcName();
+    }
+
+    function renderNamePanel() {
+      document.getElementById('panel-title').textContent = '03 / 姓名解析（康熙＋81靈動）';
+      document.getElementById('panel-body').innerHTML = `
+        <div class="form-grid">
+          <div class="field"><label>姓氏 (1~2字)</label><input id="nm-last" value="林" maxlength="2" oninput="calcName()"></div>
+          <div class="field"><label>名字 (1~2字)</label><input id="nm-first" value="宇軒" maxlength="2" oninput="calcName()"></div>
+        </div>
+        <div id="nm-result"></div>
+      `;
+      calcName();
+    }
+
+    function calcName() {
+      const last = (document.getElementById('nm-last').value || '林').trim();
+      const first = (document.getElementById('nm-first').value || '宇軒').trim();
+      const chars = [...last.split(''), ...first.split('')];
+      const sLast = last.split('').reduce((s, c) => s + getStroke(c), 0);
+      const sF1 = getStroke(first[0] || '安');
+      const sF2 = first[1] ? getStroke(first[1]) : 0;
+
+      const tian = last.length === 1 ? sLast + 1 : sLast;
+      const ren = getStroke(last[last.length - 1]) + sF1;
+      const di = sF2 ? (sF1 + sF2) : (sF1 + 1);
+      const zong = sLast + sF1 + sF2;
+      const wai = Math.max(2, zong - ren + (last.length === 1 ? 1 : 0) + (first.length === 1 ? 1 : 0));
+
+      const wxOf = n => ['水', '木', '木', '火', '火', '土', '土', '金', '金', '水'][n % 10];
+      const ling = n => LING_81_LUCK[((n - 1) % 81) + 1];
+
+      recordHistory(`姓名解析(${last}${first})：總格${zong}(${wxOf(zong)})`);
+
+      document.getElementById('nm-result').innerHTML = `
+        <div class="result-box">
+          <div style="font-size:0.78rem; color:var(--text-muted);">康熙筆畫手動微調（遇生僻字可隨時校對）：</div>
+          <div class="stroke-adjust-row">
+            ${chars.map(ch => `
+              <div class="stroke-chip">
+                <strong>${ch}</strong>
+                <button class="btn btn-sm" onclick="adjStroke('${ch}', -1)">-</button>
+                <span>${getStroke(ch)}畫</span>
+                <button class="btn btn-sm" onclick="adjStroke('${ch}', 1)">+</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="pillar-grid-5">
+            <div class="pillar"><small>天格(${wxOf(tian)})</small><strong>${tian}</strong></div>
+            <div class="pillar"><small>人格(${wxOf(ren)})</small><strong>${ren}</strong></div>
+            <div class="pillar"><small>地格(${wxOf(di)})</small><strong>${di}</strong></div>
+            <div class="pillar"><small>外格(${wxOf(wai)})</small><strong>${wai}</strong></div>
+            <div class="pillar"><small>總格(${wxOf(zong)})</small><strong>${zong}</strong></div>
+          </div>
+          <div style="font-size:0.8rem; line-height:1.6;">
+            <div><strong>三才配置：</strong>${wxOf(tian)} － ${wxOf(ren)} － ${wxOf(di)}</div>
+            <div><strong>人格(${ren})：</strong>${ling(ren)}</div>
+            <div><strong>地格(${di})：</strong>${ling(di)}</div>
+            <div><strong>總格(${zong})：</strong>${ling(zong)}</div>
+          </div>
+          <button class="btn btn-primary" onclick="addToCart('name_pro', '大師客製命名 / 改名精算', 3600)">＋ 加入購物車 (NT$ 3,600)</button>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. 模組 04：陽宅風水（八宅明鏡 + 3D 旋轉對位模型）
+    // =========================================================================
+    const EIGHT_MANSIONS_MAP = {
+      '坎': { group: '東四', dirs: { '東南':'生氣', '東':'天醫', '南':'延年', '北':'伏位', '西':'禍害', '東北':'六煞', '西南':'五鬼', '西北':'絕命' } },
+      '離': { group: '東四', dirs: { '東':'生氣', '東南':'天醫', '北':'延年', '南':'伏位', '東北':'禍害', '西南':'六煞', '西':'五鬼', '西北':'絕命' } },
+      '震': { group: '東四', dirs: { '南':'生氣', '北':'天醫', '東南':'延年', '東':'伏位', '西':'禍害', '西北':'六煞', '西南':'五鬼', '東北':'絕命' } },
+      '巽': { group: '東四', dirs: { '北':'生氣', '南':'天醫', '東':'延年', '東南':'伏位', '西北':'禍害', '西':'六煞', '東北':'五鬼', '西南':'絕命' } },
+      '乾': { group: '西四', dirs: { '西':'生氣', '東北':'天醫', '西南':'延年', '西北':'伏位', '東南':'禍害', '北':'六煞', '東':'五鬼', '南':'絕命' } },
+      '坤': { group: '西四', dirs: { '東北':'生氣', '西':'天醫', '西北':'延年', '西南':'伏位', '東':'禍害', '南':'六煞', '北':'五鬼', '東南':'絕命' } },
+      '艮': { group: '西四', dirs: { '西南':'生氣', '西北':'天醫', '西':'延年', '東北':'伏位', '南':'禍害', '東':'六煞', '北':'五鬼', '東南':'絕命' } },
+      '兌': { group: '西四', dirs: { '西北':'生氣', '西南':'天醫', '東北':'延年', '西':'伏位', '北':'禍害', '東南':'六煞', '南':'五鬼', '東':'絕命' } }
+    };
+    const HOUSE_ROT_Y = { '坎': 0, '東北': -Math.PI/4, '震': -Math.PI/2, '東南': -3*Math.PI/4, '離': Math.PI, '西南': 3*Math.PI/4, '兌': Math.PI/2, '西北': Math.PI/4 };
+    const HOUSE_GUA_MAP = { '坎':'坎宅(坐北朝南)', '離':'離宅(坐南朝北)', '震':'震宅(坐東朝西)', '兌':'兌宅(坐西朝東)', '巽':'巽宅(坐東南朝西北)', '乾':'乾宅(坐西北朝東南)', '坤':'坤宅(坐西南朝東北)', '艮':'艮宅(坐東北朝西南)' };
+    let miniHouseGrp = null;
+
+    function calcMingGua(year, gender) {
+      let sum = String(year).split('').reduce((a, b) => a + Number(b), 0);
+      while (sum > 9) sum = String(sum).split('').reduce((a, b) => a + Number(b), 0);
+      let num = gender === 'M' ? (11 - sum) % 9 : (sum + 4) % 9;
+      if (num === 0) num = 9;
+      if (num === 5) num = gender === 'M' ? 2 : 8;
+      const numToGua = { 1:'坎', 2:'坤', 3:'震', 4:'巽', 6:'乾', 7:'兌', 8:'艮', 9:'離' };
+      return numToGua[num] || '坎';
+    }
+
+    function renderFengShuiPanel() {
+      document.getElementById('panel-title').textContent = '04 / 陽宅風水（八宅＋3D對位）';
+      document.getElementById('panel-body').innerHTML = `
+        <div class="mini-3d-box" id="house-3d-wrap">
+          <canvas id="canvas-house"></canvas>
+          <div class="mini-3d-hint">依所選坐向旋轉・綠=四吉星 / 紅=四凶星</div>
+        </div>
+        <div class="form-grid-3">
+          <div class="field"><label>出生西元年</label><input type="number" id="fs-year" value="1990" oninput="updateFengShui()"></div>
+          <div class="field"><label>屋主性別</label><select id="fs-gender" onchange="updateFengShui()"><option value="M">男</option><option value="F">女</option></select></div>
+          <div class="field"><label>房屋坐向</label>
+            <select id="fs-house" onchange="updateFengShui()">
+              ${Object.keys(HOUSE_GUA_MAP).map(k => `<option value="${k}">${HOUSE_GUA_MAP[k]}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div id="fs-result"></div>
+      `;
+      requestAnimationFrame(initMiniHouse3D);
+    }
+
+    function initMiniHouse3D() {
+      const wrap = document.getElementById('house-3d-wrap');
+      const canvas = document.getElementById('canvas-house');
+      if (!wrap || !canvas) return;
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      const s = new THREE.Scene();
+      const cam = new THREE.PerspectiveCamera(42, w / h, 0.1, 40);
+      cam.position.set(0, 4.4, 4.6);
+      cam.lookAt(0, 0, 0);
+      const ren = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      ren.setSize(w, h);
+      ren.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      s.add(new THREE.AmbientLight(0xFFFFFF, 0.8));
+      const dl = new THREE.DirectionalLight(0xFFE088, 1.2);
+      dl.position.set(4, 7, 4);
+      s.add(dl);
+
+      miniHouseGrp = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 3.2), new THREE.MeshStandardMaterial({ color: 0x1E293B }));
+      miniHouseGrp.add(base);
+      const corners = [
+        { x: -0.75, z: -0.75, c: 0x4ADE80 }, { x: 0.75, z: -0.75, c: 0x4ADE80 },
+        { x: -0.75, z: 0.75, c: 0xF87171 }, { x: 0.75, z: 0.75, c: 0xF87171 }
+      ];
+      corners.forEach(rm => {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 0.7, 1.2),
+          new THREE.MeshStandardMaterial({ color: rm.c, transparent: true, opacity: 0.72 })
+        );
+        box.position.set(rm.x, 0.42, rm.z);
+        miniHouseGrp.add(box);
+      });
+      s.add(miniHouseGrp);
+
+      let targetY = 0;
+      updateFengShui = function () {
+        const yr = parseInt(document.getElementById('fs-year').value, 10) || 1990;
+        const gd = document.getElementById('fs-gender').value;
+        const hk = document.getElementById('fs-house').value;
+        const ming = calcMingGua(yr, gd);
+        const mingGrp = EIGHT_MANSIONS_MAP[ming].group;
+        const hInfo = EIGHT_MANSIONS_MAP[hk];
+        const match = mingGrp === hInfo.group;
+
+        const dirRotMap = { '坎': 0, '離': Math.PI, '震': -Math.PI / 2, '兌': Math.PI / 2, '巽': -3 * Math.PI / 4, '乾': Math.PI / 4, '坤': 3 * Math.PI / 4, '艮': -Math.PI / 4 };
+        targetY = dirRotMap[hk] || 0;
+
+        const goodStars = ['生氣', '天醫', '延年', '伏位'];
+        const entries = Object.entries(hInfo.dirs);
+        recordHistory(`八宅堪輿(${yr}年${gd}/${hk}宅)：${ming}命(${mingGrp}命)・${match ? '宅命相配' : '宅命不配'}`);
+
+        document.getElementById('fs-result').innerHTML = `
+          <div class="result-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong>屋主命卦：${ming}命（${mingGrp}命）</strong>
+              <span class="${match ? 'score-pos' : 'score-neg'}">${match ? '✔ 宅命相配（吉）' : '✖ 宅命相沖（宜化解）'}</span>
+            </div>
+            <div class="form-grid" style="font-size:0.78rem;">
+              ${entries.map(([dir, star]) => {
+                const isGood = goodStars.includes(star);
+                return `<div style="padding:6px 8px; border-radius:8px; background:rgba(0,0,0,0.3); border:1px solid ${isGood ? 'rgba(74,222,128,0.4)' : 'rgba(248,113,113,0.4)'};">
+                  <strong>${dir}方：</strong><span class="${isGood ? 'score-pos' : 'score-neg'}">${star}</span>
+                </div>`;
+              }).join('')}
+            </div>
+            <button class="btn btn-primary" onclick="addToCart('fs_pro', '陽宅八宅全室風水堪輿服務', 6800)">＋ 加入購物車 (NT$ 6,800)</button>
+          </div>
+        `;
+      };
+      updateFengShui();
+
+      function loop() {
+        miniAnimId = requestAnimationFrame(loop);
+        if (miniHouseGrp) miniHouseGrp.rotation.y += (targetY - miniHouseGrp.rotation.y) * 0.08;
+        ren.render(s, cam);
+      }
+      loop();
+    }
+
+    // =========================================================================
+    // 10. 會員註冊／登入 & 購物車系統 (第 2 層完整交互)
+    // =========================================================================
+    function openModalRaw(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.add('open');
+    }
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.remove('open');
+    }
+
+    function openAuthModal(defaultTab = 'login') {
+      if (state.user) {
+        openModalRaw('👤 會員中心與測算歷史紀錄', `
+          <div class="result-box">
+            <strong style="color:var(--accent-primary);">歡迎貴賓：${state.user.name}（帳號：${state.user.account}）</strong>
+            <div style="font-size:0.82rem; color:var(--text-muted);">最近測算與預約紀錄：</div>
+            <ul style="padding-left:18px; font-size:0.8rem; max-height:220px; overflow-y:auto; line-height:1.65;">
+              ${state.user.history.length ? state.user.history.map(h => `<li>${h}</li>`).join('') : '<li>尚無紀錄，快去試算八字或卜卦吧！</li>'}
+            </ul>
+            <button class="btn" onclick="logoutUser()">安全登出帳號</button>
+          </div>
+        `);
+        return;
+      }
+
+      openModalRaw('👤 會員註冊與登入系統', `
+        <div class="tab-row">
+          <button class="tab-btn ${defaultTab === 'login' ? 'active' : ''}" onclick="openAuthModal('login')">會員登入</button>
+          <button class="tab-btn ${defaultTab === 'register' ? 'active' : ''}" onclick="openAuthModal('register')">註冊新帳號</button>
+        </div>
+        ${defaultTab === 'login' ? `
+          <div class="field"><label>帳號 / Email</label><input id="lg-acc" placeholder="請輸入已註冊帳號"></div>
+          <div class="field"><label>密碼</label><input id="lg-pwd" type="password" placeholder="請輸入密碼"></div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" style="flex:1;" onclick="loginSubmit()">立即登入</button>
+            <button class="btn" onclick="demoLogin()">✨ VIP 一鍵體驗</button>
+          </div>
+        ` : `
+          <div class="field"><label>會員稱呼</label><input id="reg-name" placeholder="例：陳大明"></div>
+          <div class="field"><label>註冊帳號 / Email</label><input id="reg-acc" placeholder="例：chen@example.com"></div>
+          <div class="field"><label>設定密碼</label><input id="reg-pwd" type="password" placeholder="至少 4 位數"></div>
+          <button class="btn btn-primary" style="width:100%;" onclick="registerSubmit()">送出註冊</button>
+        `}
+      `);
+    }
+
+    function registerSubmit() {
+      const name = document.getElementById('reg-name').value.trim();
+      const acc = document.getElementById('reg-acc').value.trim();
+      const pwd = document.getElementById('reg-pwd').value;
+      if (!name || !acc || pwd.length < 4) return showToast('請完整填寫稱呼、帳號與至少4位密碼');
+      const db = getUsersDB();
+      if (db[acc]) return showToast('此帳號已存在，請直接登入！');
+      db[acc] = { name, account: acc, password: pwd, history: [] };
+      saveUsersDB(db);
+      showToast('🎉 註冊成功！請使用新帳號登入');
+      openAuthModal('login');
+      document.getElementById('lg-acc').value = acc;
+    }
+
+    function loginSubmit() {
+      const acc = document.getElementById('lg-acc').value.trim();
+      const pwd = document.getElementById('lg-pwd').value;
+      const db = getUsersDB();
+      if (!db[acc] || db[acc].password !== pwd) return showToast('帳號或密碼錯誤，請確認或先註冊！');
+      state.user = db[acc];
+      localStorage.setItem(STORAGE_KEY_SESSION, acc);
+      document.getElementById('btn-login').innerHTML = `👤 ${state.user.name}`;
+      showToast(`歡迎回來，${state.user.name}！`);
+      closeModal();
+    }
+
+    function demoLogin() {
+      const db = getUsersDB();
+      if (!db['vip@xuanji.tw']) {
+        db['vip@xuanji.tw'] = { name: 'VIP 體驗會員', account: 'vip@xuanji.tw', password: 'demo', history: [] };
+        saveUsersDB(db);
+      }
+      state.user = db['vip@xuanji.tw'];
+      localStorage.setItem(STORAGE_KEY_SESSION, 'vip@xuanji.tw');
+      document.getElementById('btn-login').innerHTML = `👤 ${state.user.name}`;
+      showToast('已以 VIP 體驗會員登入！');
+      closeModal();
+    }
+
+    function logoutUser() {
+      state.user = null;
+      localStorage.removeItem(STORAGE_KEY_SESSION);
+      document.getElementById('btn-login').innerHTML = '👤 登入 / 註冊';
+      showToast('已安全登出');
+      closeModal();
+    }
+
+    // 購物車邏輯
+    function toggleCart(open) {
+      document.getElementById('cart-backdrop').classList.toggle('open', open);
+      if (open) renderCart();
+    }
+    function updateCartBadge() {
+      document.getElementById('cart-count').textContent = state.cart.reduce((s, i) => s + i.qty, 0);
+    }
+    function addToCart(id, name, price) {
+      const found = state.cart.find(i => i.id === id);
+      if (found) found.qty += 1;
+      else state.cart.push({ id, name, price, qty: 1 });
+      saveCart();
+      showToast(`已加入購物車：${name}`);
+    }
+    function changeQty(idx, delta) {
+      state.cart[idx].qty += delta;
+      if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+      saveCart();
+      renderCart();
+    }
+    function removeCartItem(idx) {
+      state.cart.splice(idx, 1);
+      saveCart();
+      renderCart();
+      showToast('已刪除該品項');
+    }
+    function applyCoupon() {
+      const code = document.getElementById('coupon-input').value.trim().toUpperCase();
+      if (code === 'XUANJI88') {
+        state.discount = 0.88;
+        showToast('已套用 88 折優惠！');
+      } else {
+        state.discount = 1;
+        showToast('無效優惠碼（請輸入 XUANJI88）');
+      }
+      renderCart();
+    }
+    function renderCart() {
+      const box = document.getElementById('cart-items');
+      if (state.cart.length === 0) {
+        box.innerHTML = '<div style="text-align:center; color:var(--text-muted); margin-top:40px;">購物車目前是空的，請從四大命理面板加入服務。</div>';
+        document.getElementById('cart-total').textContent = 'NT$ 0';
+        return;
+      }
+      let sum = 0;
+      box.innerHTML = state.cart.map((item, idx) => {
+        sum += item.price * item.qty;
+        return `
+          <div class="cart-item">
+            <div>
+              <div style="font-size:0.88rem; font-weight:600;">${item.name}</div>
+              <div style="font-size:0.78rem; color:var(--accent-primary);">NT$ ${item.price.toLocaleString()}</div>
+            </div>
+            <div class="qty-ctrl">
+              <button class="btn btn-sm" onclick="changeQty(${idx}, -1)">-</button>
+              <span style="min-width:18px; text-align:center;">${item.qty}</span>
+              <button class="btn btn-sm" onclick="changeQty(${idx}, 1)">+</button>
+              <button class="btn btn-sm" onclick="removeCartItem(${idx})" title="刪除品項">🗑️</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      const finalAmt = Math.round(sum * state.discount);
+      document.getElementById('cart-total').textContent = `NT$ ${finalAmt.toLocaleString()}` + (state.discount < 1 ? ' (88折)' : '');
+    }
+    function checkout() {
+      if (state.cart.length === 0) return showToast('購物車沒有品項喔！');
+      if (!state.user) {
+        toggleCart(false);
+        showToast('請先註冊或登入會員再完成預約結帳');
+        openAuthModal('login');
+        return;
+      }
+      const orderStr = state.cart.map(i => `${i.name} x${i.qty}`).join('、');
+      recordHistory(`完成預約結帳：${orderStr}`);
+      state.cart = [];
+      saveCart();
+      renderCart();
+      toggleCart(false);
+      showToast('🎉 預約結帳成功！明細已保存至會員紀錄');
+    }
+
+    // 初始化
+    loadSession();
+    updateCartBadge();
+  </script>
+</body>
+</html>
