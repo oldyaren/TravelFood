@@ -1,7 +1,7 @@
 # 李興鋒（字涯任）｜Full-Stack 全端開發工程師（實作作品集）
 
 > 結合 **20 年空軍專案紀律與系統維運邏輯**，擅長標準作業流程（SOP）拆解、問題排查與跨單位協作。  
-> 勞動部勞動力發展署中彰投分署轉職期間從「僅具備基礎上網與文書處理」起步，透過高強度實作訓練，累計親手撰寫 **54 個 HTML 頁面、15 支 Python 程式、4 個 Flask 後端應用與 PHP/SQL 資料庫專案**。目前專注於 **Mobile-First RWD 切版**、**Vue 3 / Axios 前端互動**，以及 **Python Flask / SQLite CRUD 系統整合**。
+> 勞動部勞動力發展署中彰投分署轉職期間，從「僅具備基礎上網與文書處理」起步，透過高強度實作訓練，累計親手撰寫 **54 個 HTML 頁面、15 支 Python 程式、4 個 Flask 後端應用與 PHP/SQL 資料庫專案**。目前專注於 **Mobile-First RWD 切版**、**Vue 3 / Axios 前端互動**，以及 **Python Flask / SQLite CRUD 系統整合**。
 
 * 🌐 **作品集總覽首頁（支援作品截圖放大檢視與導覽）：** https://oldyaren.github.io/TravelFood/
 * 📄 **完整 SPA 互動式履歷：** https://oldyaren.github.io/TravelFood/1151103-SPA-Resume.html
