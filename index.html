@@ -248,11 +248,11 @@
                     <span class="badge bg-white text-success border border-success-subtle px-3 py-1">兩週內可報到</span>
                 </div>
 
-                <!-- 簡介（已誠實調整 Vue 為持續進修中） -->
+                <!-- 簡介 -->
                 <p class="mb-3 mx-auto" style="color: var(--text-muted); max-width: 760px;">
                     結合 20 年空軍紀律與系統邏輯實戰訓練，專注於
-                    <strong>RWD 切版、JavaScript 非同步串接、Python Flask / SQLite CRUD 整合</strong>，
-                    目前亦持續進修 <strong>Vue 前端框架開發</strong>。下方可點擊任意作品<strong>放大截圖</strong>或<strong>直接線上預覽操作</strong>。
+                    <strong>RWD 切版、Vue 3 / Axios 前端互動、Python Flask / SQLite CRUD 整合</strong>。
+                    下方可點擊任意作品<strong>放大截圖</strong>或<strong>直接線上預覽操作</strong>。
                 </p>
 
                 <!-- 行動按鈕 -->
@@ -296,13 +296,13 @@
 
         <hr class="my-5" style="border-color: rgba(74, 95, 124, 0.25);">
 
-        <!-- 3. 其他作品集檔案庫（預設顯示其餘 12 件，可切換全部 18 件或依分類篩選） -->
+        <!-- 3. 其他作品集檔案庫（預設顯示其餘 15 件，可切換全部 21 件或依分類篩選） -->
         <section id="all-projects" class="mb-5">
             <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                 <div class="section-heading">
                     <h2 class="fw-bold mb-1 h3">🗂️ 其他作品集與檔案庫（Other & All Projects）</h2>
                     <p class="mb-0 small" style="color: var(--text-muted);">
-                        下方預設展示其餘 12 件實作作品（依日期由新到舊排序）；亦可切換檢視全部 18 件或依技術篩選
+                        下方預設展示其餘 15 件實作作品（依日期由新到舊排序）；亦可切換檢視全部 21 件或依技術篩選
                     </p>
                 </div>
                 <div class="stat-pill fw-semibold" style="color: var(--text-dark);">
@@ -313,9 +313,10 @@
             <!-- 篩選列 + 搜尋框 -->
             <div class="row g-3 align-items-center mb-4">
                 <div class="col-lg-8 d-flex flex-wrap gap-2" id="filterButtons">
-                    <button type="button" class="filter-btn active" data-filter="other">其他作品（12）</button>
-                    <button type="button" class="filter-btn" data-filter="all">全部作品（18）</button>
+                    <button type="button" class="filter-btn active" data-filter="other">其他作品（15）</button>
+                    <button type="button" class="filter-btn" data-filter="all">全部作品（21）</button>
                     <button type="button" class="filter-btn" data-filter="featured">⭐ 精選（6）</button>
+                    <button type="button" class="filter-btn" data-filter="vue">Vue.js / Axios（3）</button>
                     <button type="button" class="filter-btn" data-filter="html-css">HTML / CSS / RWD</button>
                     <button type="button" class="filter-btn" data-filter="js-api">JS / AJAX / API</button>
                     <button type="button" class="filter-btn" data-filter="backend">後端 / CRUD / API</button>
@@ -397,7 +398,7 @@
         // 圖名與 html 檔名相同；後續上傳各作品 HTML 時，可逐一替換 title / tech / summary
         // =========================================================================
         const projectsData = [
-// ---------- ⭐ 精選代表作（6 件，由新到舊） ----------
+            // ---------- ⭐ 精選代表作（6 件，由新到舊，桌機 3×2 滿排） ----------
             {
                 id: "01",
                 title: "SPA 互動式個人履歷網站（1151103）",
@@ -414,14 +415,27 @@
                 title: "NexusERP 產品與庫存管理系統（CRUD + 雙模式）",
                 category: "backend",
                 featured: true,
-                tech: ["JavaScript / jQuery", "Flask + SQLite API", "LocalStorage 雙模式", "RWD 表格"],
-                summary: "企業級產品庫存總覽系統，具備 KPI 數據統計卡片、表頭點選即時搜尋、分頁與 Modal 編輯；支援串接 Flask + SQLite 後端 API，離線時自動切換 LocalStorage 互動展示模式。",
+                tech: ["JavaScript / jQuery", "Flask + SQLite API", "Swagger / Render 部署", "RWD 表格"],
+                summary: "企業級產品庫存總覽系統，具備 KPI 數據統計、表頭即時搜尋、分頁與 Modal 編輯；後端以 Flask + SQLite + Swagger 部署於 Render（搭配 UptimeRobot 監控），離線時自動切換 LocalStorage 雙模式。",
                 img: "images/nexuserp.png",
                 demoUrl: "nexuserp.html",
+                apiDocUrl: "https://nexuserp-api-4wdx.onrender.com/apidocs",
                 repoUrl: "https://github.com/oldyaren"
             },
             {
                 id: "03",
+                title: "Vue 3 + Flask 會員認證與待辦管理系統（CRUD + 雙模式）",
+                category: "vue",
+                featured: true,
+                tech: ["Vue 3", "Axios", "Flask + SQLite API", "雙模式容錯"],
+                summary: "整合 Vue 3 響應式資料綁定與 Axios 非同步串接，實作會員註冊驗證、登入狀態管理與待辦事項 CRUD；連線後端 Render Flask + SQLite 資料庫，異常時自動降級 LocalStorage 雙模式確保操作零中斷。",
+                img: "images/1151210-Vuejs-todos-use-member.png",
+                demoUrl: "1151210-Vuejs-todos-use-member.html",
+                apiDocUrl: "https://nexuserp-api-4wdx.onrender.com/apidocs",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "04",
                 title: "Flask API 產品庫存查詢與編修系統（CRUD-R）",
                 category: "backend",
                 featured: true,
@@ -432,7 +446,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "04",
+                id: "05",
                 title: "Flask API 產品資料建檔表單系統（CRUD-C）",
                 category: "backend",
                 featured: true,
@@ -443,7 +457,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "05",
+                id: "06",
                 title: "json-server 產品庫存查詢列表（CRUD-R 企業版）",
                 category: "backend",
                 featured: true,
@@ -453,21 +467,43 @@
                 demoUrl: "1151110-ch8-forms-CRUD-R-ai02.html",
                 repoUrl: "https://github.com/oldyaren"
             },
+
+            // ---------- 🗂️ 其他作品集（15 件，依日期由新到舊，桌機 3×5 滿排） ----------
             {
-                id: "06",
+                id: "07",
+                title: "Vue 3 待辦事項管理系統（Todos CRUD）",
+                category: "vue",
+                featured: false,
+                tech: ["Vue 3", "computed 即時計算", "v-for / v-model", "RWD"],
+                summary: "以 Vue 3 實作完整的待辦事項（CRUD）應用，支援新增、單筆編輯取消、狀態篩選（全部／進行中／已完成）、未完成數量即時統計與一鍵清空功能。",
+                img: "images/1151210-Vuejs-todos.png",
+                demoUrl: "1151210-Vuejs-todos.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "08",
+                title: "Vue 3 核心指令與即時運算互動練習",
+                category: "vue",
+                featured: false,
+                tech: ["Vue 3", "v-model / v-bind", "v-on / computed", "動態 class"],
+                summary: "系統化實作 Vue 3 六大核心語法：表單雙向綁定、動態樣式與圖片屬性切換、條件與列表渲染、事件分類篩選、CSS 角度旋轉綁定與 computed 即時文字反轉。",
+                img: "images/1151209-Vuejs.png",
+                demoUrl: "1151209-Vuejs.html",
+                repoUrl: "https://github.com/oldyaren"
+            },
+            {
+                id: "09",
                 title: "json-server 產品資料建檔表單（CRUD-C 企業版）",
                 category: "backend",
-                featured: true,
+                featured: false,
                 tech: ["json-server API", "jQuery AJAX POST", "表單即時驗證", "SweetAlert2"],
                 summary: "串接 json-server RESTful API 的產品建檔系統，具備字數與區間即時驗證、Range 滑桿連動、建檔前預覽確認單（#showmsg），以及 AJAX POST 新增寫入與自動重設流程。",
                 img: "images/1151110-ch8-forms-CRUD-C-ai02.png",
                 demoUrl: "1151110-ch8-forms-CRUD-C-ai02.html",
                 repoUrl: "https://github.com/oldyaren"
             },
-
-            // ---------- 🗂️ 其他作品集（12 件，依檔名日期由新到舊） ----------
             {
-                id: "07",
+                id: "10",
                 title: "產品庫存查詢列表基礎版（CRUD-R）",
                 category: "backend",
                 featured: false,
@@ -478,7 +514,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "08",
+                id: "11",
                 title: "產品資料建檔表單基礎版（CRUD-C）",
                 category: "backend",
                 featured: false,
@@ -489,7 +525,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "09",
+                id: "12",
                 title: "WOW.js 捲動視差與配色系統展示（1151103）",
                 category: "html-css",
                 featured: false,
@@ -500,7 +536,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "10",
+                id: "13",
                 title: "AI 全端課程線上報名系統（深色星空主題）",
                 category: "js-api",
                 featured: false,
@@ -511,7 +547,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "11",
+                id: "14",
                 title: "Bootstrap 5 Flexbox 彈性排版與排序實作（ch7）",
                 category: "html-css",
                 featured: false,
@@ -522,7 +558,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "12",
+                id: "15",
                 title: "Bootstrap 5 響應式斷點隱藏與格線切換（ex01）",
                 category: "html-css",
                 featured: false,
@@ -533,7 +569,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "13",
+                id: "16",
                 title: "Bootstrap 5 格線系統、推移與欄數控制（ch6）",
                 category: "html-css",
                 featured: false,
@@ -544,7 +580,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "14",
+                id: "17",
                 title: "CSS 偽元素驅動 RWD 自適應表格（BS1-table）",
                 category: "html-css",
                 featured: false,
@@ -555,7 +591,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "15",
+                id: "18",
                 title: "農村地方美食響應式卡片探索頁（BS1）",
                 category: "js-api",
                 featured: false,
@@ -566,7 +602,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "16",
+                id: "19",
                 title: "OpenData 地方美食資料動態渲染（1150929）",
                 category: "js-api",
                 featured: false,
@@ -577,7 +613,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "17",
+                id: "20",
                 title: "JavaScript 與 jQuery DOM 操作暨 JSON 演練（1150924）",
                 category: "js-api",
                 featured: false,
@@ -588,7 +624,7 @@
                 repoUrl: "https://github.com/oldyaren"
             },
             {
-                id: "18",
+                id: "21",
                 title: "純手寫 HTML & CSS 商業版面與 RWD 切版（1150923）",
                 category: "html-css",
                 featured: false,
@@ -640,6 +676,14 @@
                         <i class="fa-solid fa-image me-1"></i>看大圖介紹
                    </button>`;
 
+            const apiDocBtnHtml = item.apiDocUrl
+                ? `<a href="${item.apiDocUrl}" target="_blank" rel="noopener noreferrer"
+                        class="btn btn-sm flex-fill text-white fw-bold d-flex align-items-center justify-content-center text-nowrap"
+                        style="background-color: #0F766E; border-color: #0F766E; border-radius: 8px;">
+                        <i class="fa-solid fa-file-code me-1"></i>API 文件
+                   </a>`
+                : "";
+
             const repoBtnHtml = item.repoUrl
                 ? `<a href="${item.repoUrl}" target="_blank" rel="noopener noreferrer"
                         class="btn btn-sm flex-fill btn-outline-secondary fw-semibold d-flex align-items-center justify-content-center text-nowrap"
@@ -664,8 +708,9 @@
                             <h3 class="h5 fw-bold mb-2 project-title-text">${item.title}</h3>
                             <div class="d-flex flex-wrap gap-1 mb-2">${techHtml}</div>
                             <p class="small mb-4 flex-grow-1 project-summary-text">${item.summary}</p>
-                            <div class="d-flex flex-column flex-sm-row gap-2 mt-auto">
+                            <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 mt-auto">
                                 ${demoBtnHtml}
+                                ${apiDocBtnHtml}
                                 ${repoBtnHtml}
                             </div>
                         </div>
@@ -723,11 +768,11 @@
             document.getElementById("modalDesc").textContent = item.summary;
 
             const modalImg = document.getElementById("modalImg");
-            delete modalImg.dataset.triedSubfolder;
-            modalImg.src = item.img;
+            delete modalImg.dataset.triedAltPath;
             modalImg.onerror = function () {
                 handleImgError(this, item.id);
             };
+            modalImg.src = item.img;
 
             const demoBtn = document.getElementById("modalDemoBtn");
             if (item.demoUrl) {

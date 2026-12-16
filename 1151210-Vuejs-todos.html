@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>todos - 代辦事項</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/all.min.css">
+    <link rel="stylesheet" href="css/myall.css">
+    <style>
+        .completed{
+            text-decoration: line-through;
+            color: brown;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" id="app">
+        <div class="display-3 mt-4 text-center fw-bold">{{ title }}</div>
+        <div class="row">
+            <div class="col-12 py-3">
+                <div class="input-group mb-3">
+                    <span class="input-group-text" id="basic-addon1">代辦事項</span>
+                    <input type="text" class="form-control" v-model="newTodo" @keyup.enter="addtodo" 
+                        @keyup.esc="newTodo = ''"><!-- //@keyup.enter按 Enter 就新增。.esc是取消 -->
+                    <button class="btn btn-primary" @click="addtodo">新增</button>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs">
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" @click="status = 'all'" 
+                                    :class="{ 'active' : status === 'all' }">全部</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" @click="status = 'active'" 
+                                    :class="{ 'active' : status === 'active' }">進行中</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="#" @click="status = 'completed'" 
+                                    :class="{ 'active' : status === 'completed' }">已完成</a>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-group">
+                            <li class="list-group-item" v-for="(item, key) in filtertodos">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="" 
+                                            v-model="item.completed">
+                                        <label for="" class="form-check-label" 
+                                            :class="{ 'completed' : item.completed }" @dblclick="edittodo(item)">{{ item.title }}</label><!-- :class動態綁定刪除線 -->
+                                    </div>
+                                    <i class="fa-solid fa-trash-can text-danger" @click="removetodo(item)"></i>
+                                </div>  <!-- input面試必考 -->
+                                <input type="text" class="form-control form-control-lg" 
+                                    v-if="item.id == cacheItem.id"
+                                    v-model="cacheTitle"
+                                    @keyup.enter="donetodo(item)"
+                                    @keyup.esc="canceltodo">
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-footer d-flex justify-content-between">
+                        <span>還有<span class="h3 text-danger fw-900">{{ uncompletedNum }}</span>筆任務未完成</span>
+                        <a href="#" class="text-decoration-none" @click.prevent="clearalltodo">清除所有任務</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const App = {
+            data() {
+                return {
+                    title: "代辦事項",
+                    todos: [
+                        {
+                            id: 1,
+                            title: "代辦事項01",
+                            completed: false
+                        },
+                        {
+                            id: 2,
+                            title: "代辦事項01",
+                            completed: false
+                        },
+                        {
+                            id: 3,
+                            title: "代辦事項01",
+                            completed: false
+                        },
+                    ],
+                    newTodo: "",
+                    status: "all",
+                    cacheTitle: "",
+                    cacheItem: []
+                }
+            },
+            methods: {
+                addtodo() {
+                    const timestamp = Date.now();
+                    const mytitle = this.newTodo.trim();
+
+                    if (!mytitle) {
+                        return
+                    }
+                    this.todos.push(
+                        {
+                            id: timestamp,
+                            title: mytitle,
+                            completed: false
+                        }
+                    );
+                    this.newTodo = "";//有表單一定要正規表達式，後續用ai加
+                },
+                removetodo(todo) {
+                    const removeIndex = this.todos.findIndex((item, index) => {
+                        return todo.id === item.id  /* id是獨一無二才可刪除 */
+                    });
+                    this.todos.splice(removeIndex, 1)
+                },
+                clearalltodo() {
+                    this.todos = [];
+                },
+                edittodo(item) {
+                    this.cacheTitle = item.title;
+                    this.cacheItem = item;
+                },
+                donetodo(item) {
+                    item.title = this.cacheTitle;
+                    this.cacheTitle = "";
+                    this.cacheItem = [];
+                },
+                canceltodo(){
+                    this.cacheTitle = "";
+                    this.cacheItem = [];
+                }
+            },
+            computed: {
+                uncompletedNum() {
+                    return this.todos.filter((item) => { /* 找很多筆用filter，單筆用find */
+                        return item.completed === false
+                    }).length;
+                },
+                filtertodos() {
+                    if (this.status == 'all') {
+                        return this.todos;
+                    } else if(this.status == 'active') {
+                        return this.todos.filter((item) => {
+                            return item.completed === false //item.completed
+                        });
+                    } else if(this.status == 'completed') {
+                        return this.todos.filter((item) => {
+                            return item.completed === true //item.completed
+                        });
+                    }
+                }
+            }
+        }
+
+        Vue.createApp(App).mount("#app")
+    </script>
+</body>
+</html>

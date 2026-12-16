@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vuejs 練習</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/myall.css">    
+</head>
+
+<body>
+    <div class="container" id="app">
+        <div class="display-2 text-bg-success  text-center py-3 fw-900 my-3">{{ title }}</div>
+
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" name="" id="" v-model="checkboxM">
+                    <label for="" class="form-check-label">點麥當勞?</label>
+                </div>
+                
+                <div v-if="checkboxM">
+                    <hr>
+                    <div class="form-check" v-for="(item, key) in foodlist">
+                        <input type="checkbox" class="form-check-input" name="" :id="key" :value="item" 
+                            v-model="checkboxM_array"><!-- :value="item"決定後面好不好寫 -->
+                        <label :for="key" class="form-check-label">{{ item.product }}</label>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="" class="form-label">請選擇飲料</label>
+                        <select name="" id="" class="form-select form-select-lg" v-model="selectM">
+                            <option :value="null">不選擇飲料</option>
+
+                            <option :value="item" v-for="(item, key) in drinklist">
+                                {{ key + 1 }} - {{ item.product }} - 價格 {{ item.price }} 元
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="" class="form-label">請選擇用餐方式</label>
+                        <div class="form-check" v-for="(item, key) in modelist">                        
+                            <input type="radio" class="form-check-input" name="" :id="'model' + key" :value="item" v-model="radioM">
+                            <label :for="'model' + key" class="form-label">{{ item.name }} - {{ item.price }} 元</label>
+                        </div>
+                    </div>
+
+                    <hr>
+                    <div class="h2 text-bg-primary  text-center py-3 fw-900 my-3">餐點確認</div>
+                    <ul class="list-group">
+                        <li class="list-group-item" v-for="(item, key) in checkboxM_array">
+                            {{ key + 1}} : {{ item.product }} - 價格 {{ item.price}} 元
+                        </li>
+
+                        <li class="list-group-item" v-if="selectM">
+                            飲料: {{ selectM.product }} - 價格 {{ selectM.price }} 元
+                        </li>
+                        
+                        <li class="list-group-item" v-if="radioM">
+                            用餐方式: {{ radioM.name }} - 價格 {{ radioM.price }} 元
+                        </li>
+                    </ul>
+                    <div class="h3 text-danger text-end mt-3 fw-900">
+                        總金額: <span class="h1">{{ totalPrice }}</span> 元
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const App = {
+            data() {
+                return {
+                    title: "點餐練習題",
+                    checkboxM: false,
+                    foodlist: [
+                        {
+                            product: "大麥克",
+                            price: 70
+                        },
+                        {
+                            product: "薯條(加大)",
+                            price: 50
+                        },
+                        {
+                            product: "冰炫風",
+                            price: 60
+                        },
+                    ],
+                    checkboxM_array: [],
+                    drinklist: [
+                        {
+                            product: "可樂",
+                            price: 35
+                        },
+                        {
+                            product: "雪碧",
+                            price: 35
+                        },
+                        {
+                            product: "無糖綠茶",
+                            price: 45
+                        },
+                        {
+                            product: "冰咖啡",
+                            price: 50
+                        }
+                    ],
+                    selectM: null,
+                    modelist: [
+                        {
+                            name: "內用",
+                            price: 0
+                        },
+                        {
+                            name: "外帶",
+                            price: 0
+                        },
+                        {
+                            name: "外送",
+                            price: 100
+                        }
+                    ],
+                    radioM: null
+                }
+            },
+            computed: {
+                totalPrice() {
+                    //餐點金額
+                    const foodTotal = this.checkboxM_array.reduce((total, item) => {
+                        return total + item.price;
+                    }, 0)
+
+                    //飲料金額
+                    const drinkTotal = this.selectM ? this.selectM.price : 0;
+
+                    //用餐方式費用
+                    const modeTotal = this.radioM ? this.radioM.price : 0;
+
+                    return foodTotal + drinkTotal + modeTotal;
+                }
+            }
+        }
+        Vue.createApp(App).mount("#app")
+    </script>
+
+</body>
+
+</html>

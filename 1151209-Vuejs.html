@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vuejs - 入門練習</title>
+    <link rel="stylesheet" href="css/bootstrap.min.css">
+    <link rel="stylesheet" href="css/myall.css">
+    <style>
+        .box{
+            width: 180px;
+            height: 180px;
+            border: 2px solid #ccc;
+            transition: transform 1.5s;
+        }
+
+        .rotate45{
+            transform: rotate(45deg);
+        }
+
+        .rotate60{
+            transform: rotate(60deg);
+        }
+
+        .rotate150{
+            transform: rotate(150deg);
+        }
+
+        .rotate0{
+            transform: rotate(0deg);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container my-3" id="app">
+        <div class="display-3 text-center fw-900">{{ title01 }}</div>
+
+        <div class="display-4 text-primary fw-900">1. v-model</div>
+        <div class="row">
+            <div class="col-12">
+                <div class="mb-3">
+                    <label for="username" class="form-label">帳號</label>
+                    <input type="text" class="form-control" id="username" v-model="username">
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">密碼</label>
+                    <input type="password" class="form-control" id="password" v-model="password">
+                </div>
+
+                <div class="mb-3">
+                    <select name="" class="form-select form-select-lg" id="" v-model="city">
+                        <option value="" disabled selected>---選擇縣市名稱---</option>
+                        <option value="臺中市">臺中市</option>
+                        <option value="臺北市">臺北市</option>
+                        <option value="臺南市">臺南市</option>
+                    </select>
+                </div>
+
+                <div class="h2">帳號: {{ username }}</div>
+                <div class="h2">密碼: {{ password }}</div>
+                <div class="h2">縣市名稱: {{ city }}</div>
+            </div>
+        </div>
+
+        <div class="display-4 text-primary fw-900 my-3">2. v-bind(簡寫 --> : )</div>
+        <div class="row">
+            <div class="col-12">
+                <img v-bind:src="imgsrc01" :class="classname" alt=""> <!-- 字串合併寫法，看到 : 就是v-bind -->
+
+                <hr>
+
+                <img :src="imgsrc01" :class="[classname01, classname02, classname03]" alt=""><!-- 第二張圖：陣列寫法 -->
+
+                <hr>
+                <div class="form-check form-check-inline">
+                    <input type="checkbox" class="form-check-input" name="" id="" v-model="flag01">
+                    <label for="">響應式圖片</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input type="checkbox" class="form-check-input" name="" id="" v-model="flag02">
+                    <label for="">陰影</label>
+                </div>
+                <div class="form-check form-check-inline">
+                    <input type="checkbox" class="form-check-input" name="" id="" v-model="flag03">
+                    <label for="">圖片圓角</label>
+                </div>
+
+                <img :src="imgsrc01" :class="{'img-fluid' : flag01, 'shadow' : flag02, 'rounded' : flag03 }" alt="">
+
+                <hr>
+                <!-- 使用select改變按鈕的顏色 -->
+                <select name="" id="" class="form-select form-select-lg" v-model="btncolor">
+                    <option value="" disabled selected>---按鈕的顏色---</option>
+                    <option value="btn btn-danger">紅色</option>
+                    <option value="btn btn-success">綠色</option>
+                    <option value="btn btn-primary">藍色</option>
+                </select>
+
+                <button class="btn w-100 mt-3 btn-lg" :class="btncolor">確認</button>
+            </div>
+        </div>
+
+        <div class="display-4 text-primary fw-900 my-3">3. v-for and v-if</div>
+        <div class="row">
+            <div class="col-12">
+                <ul class="list-group">
+                    <template v-for="(item, key) in list"><!-- v-for 及v-if不能寫在同一個標籤，所以用template分開 -->
+                        <li class="list-group-item" v-if="item.price >20">
+                            {{ key + 1 }} : {{ item.product }} - 一公斤 {{ item.price }} 元
+                        </li>
+                    </template>
+                </ul>
+            </div>
+        </div>
+
+        <div class="display-4 text-primary fw-900 my-3">4. v-on(簡寫 --> @ )</div>
+        <!-- @change="reverseText" -->
+        <div class="row">
+            <div class="col-12">
+                <div class="mb-3">
+                    <label for="" class="form-label">反轉文字</label>
+                    <input type="text" class="form-control" name="" id="" v-model="newtext" @keyup.enter="reverseText"><!-- 觸發只能有一個 -->
+                </div>
+                <button class="btn btn-info" v-on:click="reverseText">反轉文字</button>
+                <div class="h3">反轉文字: <span class="text-danger h1">{{ retext }}</span></div>
+
+                <hr>
+                <div class="mb-3">
+                    <label for="" class="form-label">文字轉換大小寫</label>
+                    <input type="text" class="form-control" name="" id="" v-model="newtext01">
+                </div>
+                <button class="btn btn-primary me-2" @click="upperText">轉換大寫</button>
+                <button class="btn btn-success" @click="lowerText">轉換小寫</button>
+
+                <div class="h3 mt-3">
+                    轉換結果 : <span class="text-danger h1">{{ retext01 }}</span>
+                </div>
+
+                <hr>
+                <ul class="nav nav-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" @click.prevent="filterProduct('全部')" 
+                            :class="{ 'active' : mylink == '全部'}">全部</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" @click.prevent="filterProduct('零食')" 
+                            :class="{ 'active' : mylink == '零食'}">零食</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" @click.prevent="filterProduct('水果')"
+                            :class="{ 'active' : mylink == '水果'}">水果</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" @click.prevent="filterProduct('飲料')"
+                            :class="{ 'active' : mylink == '飲料'}">飲料</a>
+                    </li>
+                </ul>
+                <ul class="list-group">
+                    <li class="list-group-item" v-for="(item, key) in filterlist">
+                        {{ key + 1 }} : {{ item.product }} - {{ item.price }} 元
+                    </li>
+                </ul>
+
+            </div>
+        </div>
+
+        <div class="display-4 text-primary fw-900 my-3">5. 動態綁定classname</div>
+        <div class="row">
+            <div class="col-12">
+                <div class="box" 
+                    :class="{ 'rotate45' : isrotate == 45, 'rotate60' : isrotate == 60, 'rotate150' : isrotate == 150, 'rotate0' : isrotate == 0}">
+                </div>
+                <button class="btn btn-primary mt-5 me-2" @click="isrotate = 45">旋轉45度角</button>
+                <button class="btn btn-primary mt-5 me-2" @click="isrotate = 60">旋轉60度角</button>
+                <button class="btn btn-primary mt-5 me-2" @click="isrotate = 150">旋轉150度角</button>
+                <button class="btn btn-primary mt-5" @click="isrotate = 0">歸位</button>
+            </div>
+        </div>
+
+        <div class="display-5 text-primary fw-900 my-3">6. computed(即時運算)</div>
+        <div class="row">
+            <div class="col-12">
+                <div class="mb-3">
+                    <label for="" class="form-label">反轉文字(computed)</label>
+                    <input type="text" class="form-control" name="" id="" v-model="newtext02">
+                </div>
+                <div class="h3">反轉文字: <span class="text-danger h1">{{ reverseText02 }}</span></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script>
+        const App = {
+            data() {
+                return {
+                    title01: "Vuejs - 入門練習",
+                    username: "",
+                    password: "",
+                    city: "",
+                    imgsrc01: "images/landspace01.avif",
+                    classname: "img-fluid shadow rounded", //合併寫法。延用bootstrap標籤，shadow陰影rounded圓角
+                    classname01: "img-fluid",
+                    classname02: "shadow",
+                    classname03: "rounded",
+                    flag01: false,
+                    flag02: false,
+                    flag03: false,
+                    btncolor: "",
+                    list: [
+                        {
+                            product: '草莓',
+                            price: 100,
+                            category: "水果"
+                        },
+                        {
+                            product: '香蕉',
+                            price: 20,
+                            category: "水果"
+                        },
+                        {
+                            product: '蘋果',
+                            price: 150,
+                            category: "水果"
+                        },
+                        {
+                            product: '洋芋片',
+                            price: 60,
+                            category: "零食"
+                        },
+                        {
+                            product: '巧克力',
+                            price: 50,
+                            category: "零食"
+                        },
+                        {
+                            product: '奶茶',
+                            price: 60,
+                            category: "飲料"
+                        },
+                        {
+                            product: '可樂',
+                            price: 40,
+                            category: "飲料"
+                        }
+                    ],
+                    newtext: "",
+                    retext: "",
+                    newtext01: "",
+                    retext01: "",
+                    mylink: "全部",
+                    filterlist:[],
+                    isrotate: 0,
+                    newtext02: "",  //for computed
+                }
+            },/* Vue 的「選項式 API / Options API」寫法。AJAX：向後端伺服器發送請求（fetch 或 $.ajax）的語法。Bootstrap：Bootstrap 的樣式只會寫在 HTML 標籤的 class="..." 裡面，這裡是純 JavaScript 邏輯。 */
+            methods: {
+                reverseText() {
+                    this.retext = this.newtext.split('').reverse().join('')
+                },
+                upperText() {
+                    this.retext01 = this.newtext01.toUpperCase()
+                }
+                ,
+                lowerText() {
+                    this.retext01 = this.newtext01.toLowerCase()
+                },
+                filterProduct(category) {
+                    this.mylink = category;
+
+                    if (category == '全部') {
+                        this.filterlist = this.list;
+                    } else {
+                        this.filterlist = this.list.filter(function(item){
+                            return item.category == category
+                        });
+                    }
+                }
+            },
+            computed: {
+                reverseText02() {
+                    return this.newtext02.split('').reverse().join('')
+                }
+            }
+        }
+
+        Vue.createApp(App).mount('#app')
+    </script>
+
+</body>
+
+</html>
