@@ -73,7 +73,7 @@
                                     </span>
                                     <span class="badge" 
                                         :class="loginUser.role === 'admin' ? ' text-bg-danger' : 'text-bg-primary'"> {{ 
-                                        loginUser.role }}</span>//找vip圖案可改admin text-bg~~ 的圖
+                                        loginUser.role }}</span><!-- //找vip圖案可改admin text-bg~~ 的圖 -->
                                     <button class="btn btn-outline-danger ms-2" @click="logout()">登出</button>
                                 </div>
                             </div>
@@ -93,9 +93,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="row">
-                            <div class="col-6">
-                                <h1>會員條款與使用守則</h1>
+                        <div class="row g-3">
+                            <div class="col-12 col-lg-6">
+                                <h2 class="h4 fw-bold">會員條款與使用守則</h2>
                                 <p>1.帳號安全：會員應妥善保管帳號及密碼，不得將帳號轉借他人使用，並應對帳號內的所有操作負責。</p>
                                 <p>2.個人資料：會員應提供正確且有效的註冊資訊，並同意平台依隱私權政策處理相關個人資料。</p>
                                 <p>3.合法使用：不得利用本平台從事違法行為、散布惡意程式、騷擾他人或侵害他人權益。</p>
@@ -103,44 +103,53 @@
                                 <p>5.違規處理：若會員違反上述規範，平台有權視情節採取警告、限制功能或停用帳號等措施。</p>
 
                                 <div class="form-check form-switch">
-                                    <input type="checkbox" checked class="form-check-input" name="" id="">
-                                    <label for="" class="form-check-label">遵守</label>
+                                    <input type="checkbox" class="form-check-input" id="regAgree" v-model="agreeTerms">
+                                    <label for="regAgree" class="form-check-label">我已閱讀並遵守</label>
                                 </div>
-
                             </div>
-                            <div class="col-6">
+                            <div class="col-12 col-lg-6">
                                 <div class="mb-3">
-                                    <label for="username" class="form-label">帳號</label>
-                                    <input type="text" class="form-control" id="username"
-                                        placeholder="請輸入一個大寫英文......." v-model="registerUsername" 
-                                        :class="{ 'is-valid' : flagUsername, 'is-invalid' : !flagUsername,}">
+                                    <label for="regUsername" class="form-label">帳號</label>
+                                    <input type="text" class="form-control" id="regUsername"
+                                        placeholder="請輸入 3~20 碼英文、數字或底線" v-model="registerUsername"
+                                        :class="{ 'is-valid': registerUsername && flagUsername, 'is-invalid': registerUsername && !flagUsername }">
                                     <div class="valid-feedback">帳號格式正確</div>
-                                    <div class="invalid-feedback">帳號格式錯誤</div>
+                                    <div class="invalid-feedback">帳號須為 3 至 20 碼英文字母、數字或底線</div>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="password" class="form-label">密碼</label>
-                                    <input type="password" class="form-control" id="password" v-model="registerPassword"
-                                    :class="{ 'is-valid' : flagPassword, 'is-invalid' : !flagPassword}">
+                                    <label for="regPassword" class="form-label">密碼</label>
+                                    <input type="password" class="form-control" id="regPassword"
+                                        placeholder="請輸入 6~50 字元密碼" v-model="registerPassword"
+                                        :class="{ 'is-valid': registerPassword && flagPassword, 'is-invalid': registerPassword && !flagPassword }">
                                     <div class="valid-feedback">密碼格式正確</div>
-                                    <div class="invalid-feedback">密碼格式錯誤</div>
+                                    <div class="invalid-feedback">密碼長度須為 6 至 50 個字元</div>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="re-password" class="form-label">確認密碼</label>
-                                    <input type="password" class="form-control" id="re-password">
+                                    <label for="regRePassword" class="form-label">確認密碼</label>
+                                    <input type="password" class="form-control" id="regRePassword"
+                                        placeholder="請再次輸入相同密碼" v-model="registerRePassword"
+                                        :class="{ 'is-valid': registerRePassword && flagRePassword, 'is-invalid': registerRePassword && !flagRePassword }">
+                                    <div class="valid-feedback">兩次密碼一致</div>
+                                    <div class="invalid-feedback">確認密碼與密碼不一致</div>
                                 </div>
                                 <div class="mb-3">
-                                    <label for="email" class="form-label">Email</label>
-                                    <input type="email" class="form-control form-control-lg" id="email">
+                                    <label for="regEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="regEmail"
+                                        placeholder="example@email.com" v-model="registerEmail"
+                                        :class="{ 'is-valid': registerEmail && flagEmail, 'is-invalid': registerEmail && !flagEmail }">
+                                    <div class="valid-feedback">Email 格式正確</div>
+                                    <div class="invalid-feedback">請輸入有效的 Email 格式</div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="modal-footer">
+                    <div class="modal-footer flex-wrap gap-2">
                         <a href="#" class="me-auto text-decoration-none" data-bs-toggle="modal"
                             data-bs-target="#loginModal">已經有帳號，直接登入。</a>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
-                        <button type="button" class="btn btn-primary" 
-                            :disabled="!(flagUsername && flagPassword)" @click="register">確認</button>
+                        <button type="button" class="btn btn-primary"
+                            :disabled="!(flagUsername && flagPassword && flagRePassword && flagEmail && agreeTerms) || isSubmitting"
+                            @click="register">{{ isSubmitting ? '處理中...' : '確認' }}</button>
                     </div>
                 </div>
             </div>
@@ -203,25 +212,41 @@
                         </div>
                         <div class="card-body">
                             <ul class="list-group">
-                                <li class="list-group-item" v-for="(item, key) in filtertodos">
-                                    <div class="d-flex justify-content-between align-items-center"
+                                <li class="list-group-item" v-for="item in filtertodos" :key="item.id">
+                                    <div class="d-flex justify-content-between align-items-center gap-2"
                                         v-if="item.id != cacheItem.id">
-                                        <div class="form-check">
-                                            <input type="checkbox" class="form-check-input" id=""
-                                                v-model="item.completed">
-                                            <label for="" class="form-check-label"
-                                                :class="{ 'completed' : item.completed }" @dblclick="edittodo(item)">{{
+                                        <div class="form-check flex-grow-1 mb-0">
+                                            <input type="checkbox" class="form-check-input" :id="'todo-' + item.id"
+                                                v-model="item.completed" @change="toggleTodo(item)">
+                                            <label :for="'todo-' + item.id" class="form-check-label text-break"
+                                                :class="{ 'completed': item.completed }" @dblclick="edittodo(item)">{{
                                                 item.title }}</label>
                                         </div>
-                                        <i class="fa-solid fa-trash-can text-danger" @click="removetodo(item)"></i>
+                                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm"
+                                                @click="edittodo(item)" title="編輯">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                                @click="removetodo(item)" title="刪除">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                    <input type="text" class="form-control form-control-lg"
-                                        v-if="item.id == cacheItem.id" v-model="cacheTitle"
-                                        @keyup.enter="donetodo(item)" @keyup.esc="canceltodo">
+                                    <div v-else class="d-flex flex-column flex-sm-row gap-2">
+                                        <input type="text" class="form-control" v-model="cacheTitle"
+                                            @keyup.enter="donetodo(item)" @keyup.esc="canceltodo">
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-success btn-sm flex-grow-1"
+                                                @click="donetodo(item)">儲存</button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1"
+                                                @click="canceltodo">取消</button>
+                                        </div>
+                                    </div>
                                 </li>
                             </ul>
                         </div>
-                        <div class="card-footer d-flex justify-content-between">
+                        <div class="card-footer d-flex flex-column flex-sm-row justify-content-between gap-2">
                             <span>還有<span class="h3 text-danger fw-900">{{ uncompletedNum }}</span>筆任務未完成</span>
                             <a href="#" class="text-decoration-none" @click.prevent="clearalltodo">清除所有任務</a>
                         </div>
@@ -231,10 +256,20 @@
         </div>
 
         <div class="container" v-else>
-            <div class="text-center py-5">
+            <div class="text-center py-5 px-3">
                 <i class="fa-solid fa-lock fa-5x text-secondary"></i>
-                <div class="h2 fw-bold mt-5">請先登入會員</div>
-                <p>登入後即可使用代辦事項管理功能。</p>
+                <div class="h2 fw-bold mt-4">請先登入會員</div>
+                <p class="mb-3" style="color: #64748B;">登入後即可使用代辦事項管理功能（無後端時自動切換 LocalStorage 展示模式）。</p>
+                <div class="d-grid gap-2 d-sm-flex justify-content-sm-center">
+                    <button type="button" class="btn btn-primary px-4 py-2 fw-bold" @click="quickDemoLogin">
+                        <i class="fa-solid fa-bolt me-1"></i>一鍵體驗 Demo 帳號 (demo / demo123)
+                    </button>
+                    <button type="button" class="btn btn-outline-success px-4 py-2" data-bs-toggle="modal"
+                        data-bs-target="#loginModal">會員登入</button>
+                </div>
+                <div class="mt-3 small" style="color: #64748B;">
+                    目前模式：<strong>{{ isDemoMode ? 'LocalStorage 展示模式' : 'Flask + SQLite API 已連線' }}</strong>
+                </div>
             </div>
         </div>
     </div>
@@ -244,345 +279,435 @@
     <script src="https://unpkg.com/axios@1.20.0/dist/axios.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
-        //from w3c
-        function setCookie(cname, cvalue, exdays) {
-            const d = new Date();
-            d.setTime(d.getTime() + (exdays * 24 * 60 * 60 * 1000));
-            let expires = "expires=" + d.toUTCString();
-            document.cookie = cname + "=" + cvalue + ";" + expires + ";path=/";
-        }
+        // 若有部署上 Render，請填入 Render HTTPS 網址（例如 "https://your-app.onrender.com"）
+        // 留空時：本機自動連 http://127.0.0.1:8081；GitHub Pages 自動降級為 LocalStorage 展示模式
+        const RENDER_API_URL = "";
 
-        function getCookie(cname) {
-            let name = cname + "=";
-            let decodedCookie = decodeURIComponent(document.cookie);
-            let ca = decodedCookie.split(';');
-            for (let i = 0; i < ca.length; i++) {
-                let c = ca[i];
-                while (c.charAt(0) == ' ') {
-                    c = c.substring(1);
-                }
-                if (c.indexOf(name) == 0) {
-                    return c.substring(name.length, c.length);
-                }
+        const DEMO_STORAGE_KEYS = {
+            USER: "nexus_todo_current_member",
+            USERS_DB: "nexus_todo_demo_users",
+            TODOS_PREFIX: "nexus_todo_demo_items_"
+        };
+
+        const DEFAULT_DEMO_USER = {
+            id: "m0000001-0000-4000-8000-000000000001",
+            username: "demo",
+            password: "demo123",
+            email: "demo@nexuserp.local"
+        };
+
+        const DEFAULT_DEMO_TODOS = [
+            {
+                id: "t0000001-0000-4000-8000-000000000001",
+                member_id: DEFAULT_DEMO_USER.id,
+                title: "檢視 NexusERP 前後端整合專案",
+                completed: true
+            },
+            {
+                id: "t0000002-0000-4000-8000-000000000002",
+                member_id: DEFAULT_DEMO_USER.id,
+                title: "測試 Vue 3 會員登入與資料庫同步",
+                completed: false
+            },
+            {
+                id: "t0000003-0000-4000-8000-000000000003",
+                member_id: DEFAULT_DEMO_USER.id,
+                title: "點擊編輯按鈕或切換篩選頁籤體驗 RWD",
+                completed: false
             }
-            return "";
+        ];
+
+        function resolveInitialApiUrl() {
+            if (RENDER_API_URL.trim() !== "") {
+                return RENDER_API_URL.trim().replace(/\/$/, "");
+            }
+            const host = window.location.hostname;
+            const isLocal = host === "127.0.0.1" || host === "localhost" || host === "" || host.startsWith("192.168.");
+            return isLocal ? "http://127.0.0.1:8081" : "";
         }
 
+        function ensureDemoUsersSeed() {
+            if (!localStorage.getItem(DEMO_STORAGE_KEYS.USERS_DB)) {
+                localStorage.setItem(DEMO_STORAGE_KEYS.USERS_DB, JSON.stringify([DEFAULT_DEMO_USER]));
+            }
+        }
+
+        function getDemoUsers() {
+            ensureDemoUsersSeed();
+            try {
+                return JSON.parse(localStorage.getItem(DEMO_STORAGE_KEYS.USERS_DB)) || [DEFAULT_DEMO_USER];
+            } catch (e) {
+                return [DEFAULT_DEMO_USER];
+            }
+        }
+
+        function getDemoTodos(memberId) {
+            const key = DEMO_STORAGE_KEYS.TODOS_PREFIX + memberId;
+            const raw = localStorage.getItem(key);
+            if (!raw) {
+                if (memberId === DEFAULT_DEMO_USER.id) {
+                    localStorage.setItem(key, JSON.stringify(DEFAULT_DEMO_TODOS));
+                    return JSON.parse(JSON.stringify(DEFAULT_DEMO_TODOS));
+                }
+                return [];
+            }
+            try {
+                return JSON.parse(raw) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveDemoTodos(memberId, list) {
+            localStorage.setItem(DEMO_STORAGE_KEYS.TODOS_PREFIX + memberId, JSON.stringify(list));
+        }
 
         const App = {
             data() {
                 return {
                     title: "代辦事項",
-                    todos: [
-                        {
-                            id: 1,
-                            title: "代辦事項01",
-                            completed: false
-                        },
-                        {
-                            id: 2,
-                            title: "代辦事項02",
-                            completed: false
-                        },
-                        {
-                            id: 3,
-                            title: "代辦事項03",
-                            completed: false
-                        },
-                    ],
+                    todos: [],
                     newTodo: "",
                     status: "all",
                     cacheTitle: "",
-                    cacheItem: [],
+                    cacheItem: {},
                     loginUsername: "",
                     loginPassword: "",
-                    apiUrl: "http://192.168.10.200:8080",
+                    apiUrl: resolveInitialApiUrl(),
+                    isDemoMode: false,
                     isLogin: false,
+                    isSubmitting: false,
                     loginUser: {},
                     registerUsername: "",
                     registerPassword: "",
+                    registerRePassword: "",
+                    registerEmail: "",
+                    agreeTerms: true,
                     flagUsername: false,
-                    flagPassword: false
-                }
+                    flagPassword: false,
+                    flagRePassword: false,
+                    flagEmail: false
+                };
             },
             methods: {
-                addtodo() {
-                    const timestamp = Date.now();
-                    const mytitle = this.newTodo.trim();
-
-                    if (!mytitle) {
-                        return
+                async detectBackend() {
+                    if (!this.apiUrl) {
+                        this.isDemoMode = true;
+                        return;
                     }
-                    this.todos.push(
-                        {
-                            id: timestamp,
+                    try {
+                        await axios.get(`${this.apiUrl}/info`, { timeout: 2500 });
+                        this.isDemoMode = false;
+                    } catch (err) {
+                        this.isDemoMode = true;
+                    }
+                },
+                hideModal(modalId) {
+                    const el = document.getElementById(modalId);
+                    if (!el) return;
+                    bootstrap.Modal.getOrCreateInstance(el).hide();
+                },
+                async quickDemoLogin() {
+                    this.loginUsername = DEFAULT_DEMO_USER.username;
+                    this.loginPassword = DEFAULT_DEMO_USER.password;
+                    await this.login();
+                },
+                restoreSession() {
+                    const raw = localStorage.getItem(DEMO_STORAGE_KEYS.USER);
+                    if (!raw) return;
+                    try {
+                        const savedUser = JSON.parse(raw);
+                        if (savedUser && savedUser.id && savedUser.username) {
+                            savedUser.role = savedUser.username === "demo" ? "admin" : "user";
+                            this.loginUser = savedUser;
+                            this.isLogin = true;
+                            this.loadTodos();
+                        }
+                    } catch (e) {
+                        localStorage.removeItem(DEMO_STORAGE_KEYS.USER);
+                    }
+                },
+                async loadTodos() {
+                    if (!this.isLogin || !this.loginUser.id) return;
+                    if (this.isDemoMode) {
+                        this.todos = getDemoTodos(this.loginUser.id);
+                        return;
+                    }
+                    try {
+                        const res = await axios.get(`${this.apiUrl}/todos`, {
+                            params: { member_id: this.loginUser.id },
+                            timeout: 4000
+                        });
+                        this.todos = Array.isArray(res.data) ? res.data : [];
+                    } catch (error) {
+                        this.isDemoMode = true;
+                        this.todos = getDemoTodos(this.loginUser.id);
+                    }
+                },
+                async addtodo() {
+                    const mytitle = this.newTodo.trim();
+                    if (!mytitle || !this.loginUser.id) return;
+
+                    if (this.isDemoMode) {
+                        this.todos.push({
+                            id: "demo-" + Date.now(),
+                            member_id: this.loginUser.id,
                             title: mytitle,
                             completed: false
-                        }
-                    );
-                    this.newTodo = "";
+                        });
+                        saveDemoTodos(this.loginUser.id, this.todos);
+                        this.newTodo = "";
+                        return;
+                    }
+
+                    try {
+                        const res = await axios.post(`${this.apiUrl}/todos`, {
+                            member_id: this.loginUser.id,
+                            title: mytitle,
+                            completed: false
+                        });
+                        this.todos.push(res.data);
+                        this.newTodo = "";
+                    } catch (error) {
+                        Swal.fire({ title: "新增失敗", text: error.response?.data?.error || "新增待辦事項失敗", icon: "error" });
+                    }
                 },
-                removetodo(todo) {
-                    const removeIndex = this.todos.findIndex((item, index) => {
-                        return todo.id === item.id
-                    });
-                    this.todos.splice(removeIndex, 1)
-                },
-                clearalltodo() {
-                    this.todos = [];
+                async toggleTodo(item) {
+                    if (this.isDemoMode) {
+                        saveDemoTodos(this.loginUser.id, this.todos);
+                        return;
+                    }
+                    try {
+                        await axios.patch(`${this.apiUrl}/todos/${item.id}`, { completed: item.completed });
+                    } catch (error) {
+                        item.completed = !item.completed;
+                        Swal.fire({ title: "更新失敗", text: error.response?.data?.error || "更新狀態失敗", icon: "error" });
+                    }
                 },
                 edittodo(item) {
                     this.cacheTitle = item.title;
                     this.cacheItem = item;
                 },
-                donetodo(item) {
-                    item.title = this.cacheTitle;
+                async donetodo(item) {
+                    const trimmed = this.cacheTitle.trim();
+                    if (!trimmed) {
+                        Swal.fire({ title: "提示", text: "待辦事項內容不可為空白", icon: "warning" });
+                        return;
+                    }
+                    const oldTitle = item.title;
+                    item.title = trimmed;
                     this.cacheTitle = "";
-                    this.cacheItem = [];
+                    this.cacheItem = {};
+
+                    if (this.isDemoMode) {
+                        saveDemoTodos(this.loginUser.id, this.todos);
+                        return;
+                    }
+                    try {
+                        await axios.patch(`${this.apiUrl}/todos/${item.id}`, { title: trimmed });
+                    } catch (error) {
+                        item.title = oldTitle;
+                        Swal.fire({ title: "修改失敗", text: error.response?.data?.error || "修改失敗", icon: "error" });
+                    }
                 },
                 canceltodo() {
                     this.cacheTitle = "";
-                    this.cacheItem = [];
-                },  //287~305與API有關很重要login~~.finally(function
-                login() {
-                    const vm = this;    //把所有物件指定給vm，簡單的用this
-                    //整理傳送的資料
-                    const mydata = {
-                        username: this.loginUsername,
-                        password: this.loginPassword
-                    };
-
-                    //傳遞至API執行登入行為
-                    axios.post(`${this.apiUrl}/member/login`, mydata)
-                        .then(function (response) {
-                            console.log(response);
-
-                            //取得登入的憑證
-                            const token = response.data.user.auth_token
-
-                            if (!token) {
-                                Swal.fire({
-                                    title: "未取得憑證",
-                                    text: "登入失敗，未取得憑證!",
-                                    icon: "error"
-                                });
-                                return
-                            }
-
-                            //儲存到cookie
-                            setCookie("uid01", token, 7);
-
-                            //儲存到localStorage
-                            localStorage.setItem("uid01", token);
-
-                            //更新登入狀態
-                            vm.isLogin = true;
-
-                            //更新登入的會員資料
-                            vm.loginUser = response.data.user;
-
-                            //顯示成功登入訊息 sweetalert
-                            Swal.fire({
-                                title: "登入成功",
-                                text: "登入成功!",
-                                icon: "success"
-                            });
-
-                            //關閉loginModal
-                            bootstrap.Modal.getInstance(document.getElementById("loginModal")).hide();
-
-                            //清空表單
-                            vm.loginUsername = "";//若用this指的是axios不會清空，很重要
-                            vm.loginPassword = "";  //用vm才會清空
-
-                        })
-                        .catch(function (error) {
-                            console.log(error);
-                        })
-                        .finally(function () {
-                            // always executed
-                        });
+                    this.cacheItem = {};
                 },
-                checkToken() {
-                    const vm = this;
+                async removetodo(todo) {
+                    if (this.isDemoMode) {
+                        this.todos = this.todos.filter((item) => item.id !== todo.id);
+                        saveDemoTodos(this.loginUser.id, this.todos);
+                        return;
+                    }
+                    try {
+                        await axios.delete(`${this.apiUrl}/todos/${todo.id}`);
+                        this.todos = this.todos.filter((item) => item.id !== todo.id);
+                    } catch (error) {
+                        Swal.fire({ title: "刪除失敗", text: error.response?.data?.error || "刪除失敗", icon: "error" });
+                    }
+                },
+                async clearalltodo() {
+                    if (this.todos.length === 0) return;
+                    const confirmResult = await Swal.fire({
+                        title: "確定清除所有任務嗎？",
+                        text: "清除後將無法復原",
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonText: "確認清除",
+                        cancelButtonText: "取消"
+                    });
+                    if (!confirmResult.isConfirmed) return;
 
-                    //從cookie取得 uid01(auth_token)
-                    const token = getCookie("uid01");
-
-                    if (!token) {
+                    if (this.isDemoMode) {
+                        this.todos = [];
+                        saveDemoTodos(this.loginUser.id, []);
+                        return;
+                    }
+                    try {
+                        await axios.delete(`${this.apiUrl}/todos/clear`, { params: { member_id: this.loginUser.id } });
+                        this.todos = [];
+                    } catch (error) {
+                        Swal.fire({ title: "清除失敗", text: error.response?.data?.error || "清除失敗", icon: "error" });
+                    }
+                },
+                async login() {
+                    const username = this.loginUsername.trim();
+                    const password = this.loginPassword;
+                    if (!username || !password) {
+                        Swal.fire({ title: "欄位未填", text: "請輸入帳號與密碼", icon: "warning" });
                         return;
                     }
 
-                    //傳遞至後端PAI驗證登入狀態
-                    axios.get(`${vm.apiUrl}/member/checktoken`, {
-                        headers: {
-                            "Auth-Token": token,
-                            "Content-Type": "application/json"
-                        }
-                    })
-                        .then(function (response) {
-                            console.log(response);
+                    this.isSubmitting = true;
+                    try {
+                        let memberData = null;
 
-                            //取得完整會員資料
-                            vm.loginUser = response.data.user
-
-                            //更新登入狀態
-                            vm.isLogin = true
-
-                        })
-                        .catch(function (error) {
-                            console.log(error);
-                            if (error.response.status === 401) {
-                                vm.isLogin = false;//清空為了註冊,登入出現
-                                vm.loginUser = {};
-
-                                //清除cookie，避免被攻擊
-                                setCookie("uid01", "", -1);//負數是不被使用
-
-                                //清除localStorage，避免被攻擊
-                                localStorage.removeItem("uid01");
+                        if (this.isDemoMode) {
+                            const users = getDemoUsers();
+                            const matched = users.find((u) => u.username === username && u.password === password);
+                            if (!matched) {
+                                Swal.fire({ title: "登入失敗", text: "帳號或密碼錯誤（可試試 demo / demo123）", icon: "error" });
+                                return;
                             }
-                        })
-                        .finally(function () {
-                            //always executed
+                            memberData = { id: matched.id, username: matched.username, email: matched.email };
+                        } else {
+                            const res = await axios.post(`${this.apiUrl}/member/login`, { username, password });
+                            memberData = res.data.member;
+                        }
+
+                        memberData.role = memberData.username === "demo" ? "admin" : "user";
+                        this.loginUser = memberData;
+                        this.isLogin = true;
+                        localStorage.setItem(DEMO_STORAGE_KEYS.USER, JSON.stringify(memberData));
+                        await this.loadTodos();
+
+                        this.hideModal("loginModal");
+                        this.loginUsername = "";
+                        this.loginPassword = "";
+
+                        Swal.fire({
+                            title: "登入成功",
+                            text: `歡迎回來，${memberData.username}！`,
+                            icon: "success",
+                            timer: 1400,
+                            showConfirmButton: false
                         });
+                    } catch (error) {
+                        Swal.fire({ title: "登入失敗", text: error.response?.data?.error || "登入失敗，請檢查帳號密碼", icon: "error" });
+                    } finally {
+                        this.isSubmitting = false;
+                    }
+                },
+                async register() {
+                    if (!(this.flagUsername && this.flagPassword && this.flagRePassword && this.flagEmail && this.agreeTerms)) {
+                        return;
+                    }
+                    const cleanUsername = this.registerUsername.trim();
+                    const cleanEmail = this.registerEmail.trim();
+
+                    this.isSubmitting = true;
+                    try {
+                        if (this.isDemoMode) {
+                            const users = getDemoUsers();
+                            if (users.some((u) => u.username === cleanUsername)) {
+                                Swal.fire({ title: "註冊失敗", text: "此帳號已被註冊，請更換其他帳號", icon: "error" });
+                                return;
+                            }
+                            users.push({
+                                id: "demo-user-" + Date.now(),
+                                username: cleanUsername,
+                                password: this.registerPassword,
+                                email: cleanEmail
+                            });
+                            localStorage.setItem(DEMO_STORAGE_KEYS.USERS_DB, JSON.stringify(users));
+                        } else {
+                            await axios.post(`${this.apiUrl}/member/register`, {
+                                username: cleanUsername,
+                                password: this.registerPassword,
+                                email: cleanEmail
+                            });
+                        }
+
+                        this.hideModal("registerModal");
+                        this.loginUsername = cleanUsername;
+                        this.registerUsername = "";
+                        this.registerPassword = "";
+                        this.registerRePassword = "";
+                        this.registerEmail = "";
+
+                        Swal.fire({ title: "註冊成功", text: "請使用剛才建立的帳號密碼登入！", icon: "success" });
+                    } catch (error) {
+                        Swal.fire({ title: "註冊失敗", text: error.response?.data?.error || "註冊失敗，請稍後再試", icon: "error" });
+                    } finally {
+                        this.isSubmitting = false;
+                    }
                 },
                 logout() {
-                    const vm = this;
-
-                    //確認是否登出
                     Swal.fire({
                         title: "確認登出?",
-                        showDenyButton: false,
                         showCancelButton: true,
                         confirmButtonText: "確認",
-                        denButtonText: `Don't save`,
-                        icon: "question",
+                        cancelButtonText: "取消",
+                        icon: "question"
                     }).then((result) => {
-                        /* Read more about isConfirmed, isDenied below */
                         if (result.isConfirmed) {
-                            //取得登入憑證
-                            const token = getCookie("uid01");
+                            localStorage.removeItem(DEMO_STORAGE_KEYS.USER);
+                            this.isLogin = false;
+                            this.loginUser = {};
+                            this.todos = [];
+                            this.cacheTitle = "";
+                            this.cacheItem = {};
 
-                            //傳至後端API執行登出行為
-                            axios.post(`${vm.apiUrl}/member/logout`, {} ,{
-                                headers: {
-                                    "Auth-Token" : token,
-                                    "Content-Type" : "application/json"
-                                }
-                            })
-                                .then(function (response) {
-                                    console.log(response);
-                                    //清除cookie
-                                    setCookie("uid01", "", -1)
-
-                                    //清除localStorage
-                                    localStorage.removeItem("uid01");
-
-                                    //更新登入狀態
-                                    vm.isLogin = false;
-                                    vm.loginUser = {};
-
-                                    Swal.fire({
-                                        title: "登出成功",
-                                        text: "登出成功",
-                                        icon: "success"
-                                    });
-
-
-                                })
-                                .catch(function (error) {
-                                    console.log(error);
-                                })
-                                .finally(function () {
-                                    // always executed
-                                });
-                        }
-                        else if (result.isDenied) {
-                            return;
+                            Swal.fire({
+                                title: "登出成功",
+                                text: "已安全登出",
+                                icon: "success",
+                                timer: 1300,
+                                showConfirmButton: false
+                            });
                         }
                     });
-
-                },
-                register() {
-                    const vm = this;
-
-                    //確認欄位驗證成功
-                    if(!(vm.flagUsername && vm.flagPassword)) {
-                        return
-                    }
-
-                    //整理傳送的資料
-                    const mydata = {
-                        username: vm.registerUsername,
-                        password: vm.registerPassword,
-                        email: 'test@test.ccom'
-                    };
-
-                    //傳至後端API執行註冊
-                    axios.post(`${vm.apiUrl}/member`, mydata)
-                        .then(function (response) {
-                            console.log(response);
-
-                            //顯示註冊成功訊息 sweetalert
-                            Swal.fire({
-                                title: "註冊成功",
-                                text: "註冊成功!",
-                                icon: "success"
-                            });
-
-                            //關閉registerModal
-                            bootstrap.Modal.getInstance(document.getElementById("registerModal")).hide();
-
-                            //清空表單
-                            vm.registerUsername = "";
-                            vm.registerPassword = "";
-                        })
-                        .catch(function (error) {
-                            console.log(error);
-                        })
-                        .finally(function () {
-                            // always executed
-                        });
                 }
             },
             computed: {
                 uncompletedNum() {
-                    return this.todos.filter((item) => {
-                        return item.completed === false
-                    }).length;
+                    return this.todos.filter((item) => item.completed === false).length;
                 },
                 filtertodos() {
-                    if (this.status == 'all') {
+                    if (this.status === "all") {
                         return this.todos;
-                    } else if (this.status == 'active') {
-                        return this.todos.filter((item) => {
-                            return item.completed === false //!item.completed
-                        });
-                    } else if (this.status == 'completed') {
-                        return this.todos.filter((item) => {
-                            return item.completed === true //item.completed
-                        });
+                    } else if (this.status === "active") {
+                        return this.todos.filter((item) => item.completed === false);
+                    } else {
+                        return this.todos.filter((item) => item.completed === true);
                     }
                 }
             },
-            mounted(){
-                this.checkToken();
+            async mounted() {
+                await this.detectBackend();
+                this.restoreSession();
             },
             watch: {
                 registerUsername(newValue) {
-                    const rule = /^[A-Za-z0-9]{1,10}$/;
-                    this.flagUsername = rule.test(newValue)
+                    const rule = /^[A-Za-z0-9_]{3,20}$/;
+                    this.flagUsername = rule.test(newValue.trim());
                 },
                 registerPassword(newValue) {
-                    const rule = /^[A-Za-z0-9]{1,10}$/;
-                    this.flagPassword = rule.test(newValue)
+                    this.flagPassword = newValue.length >= 6 && newValue.length <= 50;
+                    this.flagRePassword = this.registerRePassword !== "" && this.registerRePassword === newValue;
+                },
+                registerRePassword(newValue) {
+                    this.flagRePassword = newValue !== "" && newValue === this.registerPassword;
+                },
+                registerEmail(newValue) {
+                    const rule = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    this.flagEmail = rule.test(newValue.trim());
                 }
-
             }
-        }
+        };
 
-        Vue.createApp(App).mount("#app")
+        Vue.createApp(App).mount("#app");
     </script>
 </body>
 </html>

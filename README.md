@@ -28,9 +28,14 @@
 ![NexusERP 系統畫面](nexuserp.png)
 
 ### 2. Vue 3 + Axios 會員權限與代辦管理模組（前後端驗證架構）
+線上互動預覽（待換電腦補齊無後端降級模式後，刪掉此行前後的註解符號即可公開）：
+* **線上即時操作：** https://oldyaren.github.io/TravelFood/1151210-Vuejs-todos-use-member.html *(內建無後端展示降級模式，免安裝即可測試登入與權限)*
+
 * **技術架構亮點：**
   * **登入憑證與安全控管：** 運用 Axios 串接 `/member/login`、`/member/checktoken`、`/member/logout` API，整合 `Cookie` 與 `LocalStorage` 雙重保存 `Auth-Token`，並處理 `401` 未授權自動登出防護。
   * **角色分級與表單防呆：** 依據後端回傳 `role` 動態切換權限標籤（如 `admin`），並透過 Vue 3 `watch` 結合正規表達式（RegExp）進行帳號密碼即時驗證。
+
+![Vue 3 會員權限代辦系統畫面](images/vue-todos-member.png)
 
 ---
 
